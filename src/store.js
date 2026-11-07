@@ -26,10 +26,13 @@ export class Store {
       CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, token TEXT UNIQUE NOT NULL, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, player TEXT NOT NULL, body TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS attempts_player ON attempts(player);
+      CREATE INDEX IF NOT EXISTS attempts_session ON attempts(player,json_extract(body,'$.sessionId'));
+      CREATE INDEX IF NOT EXISTS attempts_map ON attempts(player,json_extract(body,'$.profile.map'));
       CREATE TABLE IF NOT EXISTS benchmarks (id TEXT PRIMARY KEY, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS subscriptions (id TEXT PRIMARY KEY, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS outbox (id TEXT PRIMARY KEY, body TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS metadata (id TEXT PRIMARY KEY, body TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS metadata (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS metadata_kind ON metadata(json_extract(body,'$.kind'));`);
   }
   importPB(p,input) {
     const selected=profile(input.profile);requireEnabledMap(selected.map);
@@ -50,6 +53,7 @@ export class Store {
   get(table, id) { return decode(this.db.prepare(`SELECT body FROM ${table} WHERE id=?`).get(id)); }
   put(table, id, body) { this.db.prepare(`INSERT INTO ${table}(id,body) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body`).run(id, JSON.stringify(body)); }
   list(table) { return this.db.prepare(`SELECT body FROM ${table}`).all().map(decode); }
+  listKind(kind) { return this.db.prepare("SELECT body FROM metadata WHERE json_extract(body,'$.kind')=?").all(kind).map(decode); }
   savePlayer(p) { this.db.prepare('UPDATE players SET body=? WHERE id=?').run(JSON.stringify(p), p.id); }
   saveAttempt(a) { this.db.prepare('INSERT INTO attempts(id,player,body) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body').run(a.id, a.player, JSON.stringify(a)); }
   register(name) {
@@ -87,8 +91,8 @@ export class Store {
   }
   sessionWindow(p) {
     if(!p.sessionId)return p.lastSession??null;
-    const attempts=this.attempts(p.id).filter(a=>a.sessionId===p.sessionId&&a.phase!=='NotRunning');
-    const lastActivity=Math.max(p.sessionStarted??0,...attempts.map(a=>Math.max(a.activityAt??a.observedAt??a.updatedAt,a.closedAt??0)));
+    const row=this.db.prepare(`SELECT MAX(MAX(COALESCE(json_extract(body,'$.activityAt'),json_extract(body,'$.observedAt'),json_extract(body,'$.updatedAt'),0),COALESCE(json_extract(body,'$.closedAt'),0))) AS lastActivity FROM attempts WHERE player=? AND json_extract(body,'$.sessionId')=? AND json_extract(body,'$.phase')!='NotRunning' AND json_extract(body,'$.supersededBy') IS NULL`).get(p.id,p.sessionId);
+    const lastActivity=Math.max(p.sessionStarted??0,row.lastActivity??0);
     const expired=this.clock()-lastActivity>2*3600000;
     return {id:p.sessionId,startedAt:p.sessionStarted,endedAt:expired?lastActivity:null,reason:expired?'inactive':null};
   }
@@ -100,6 +104,16 @@ export class Store {
     p.sessionId = action === 'start' ? randomUUID() : null;
     p.sessionStarted = action === 'start' ? this.clock() : null;
     this.savePlayer(p); return p;
+  }
+  *attemptRows(player,{sessionId,selected}={}) {
+    let sql='SELECT body FROM attempts WHERE player=?',args=[player];
+    if(sessionId!==undefined){sql+=" AND json_extract(body,'$.sessionId') IS ?";args.push(sessionId);}
+    if(selected){sql+=" AND json_extract(body,'$.profile.map')=?";args.push(selected.map);}
+    for(const row of this.db.prepare(sql).iterate(...args)){
+      const a=decode(row);
+      if(a.supersededBy||(selected&&profileKey(a.profile)!==profileKey(selected)))continue;
+      yield displayAttempt(a);
+    }
   }
   attempts(player) { return this.db.prepare('SELECT body FROM attempts WHERE player=?').all(player).map(decode).filter(a=>!a.supersededBy).map(displayAttempt); }
   ingest(playerId, raw, provider='direct') {
@@ -231,36 +245,68 @@ export class Store {
   }
   best(p, split, scope, selectedProfile = p.profile) {
     if (!selectedProfile) return null;
-    const candidates = this.attempts(p.id).filter(a => eligibleRun(a) && !a.practice && profileKey(a.profile) === profileKey(selectedProfile) && (scope === 'alltime' || a.sessionId === p.sessionId));
+    const candidates=this.attemptRows(p.id,{selected:selectedProfile,...(scope==='alltime'?{}:{sessionId:p.sessionId})});
     const requested=key(split);
     split=splitName(selectedProfile,split);
     const matches=s=>s.name===key(split)||key(s.originalName??s.displayName??s.name)===requested;
     const saved=scope==='alltime'?this.savedRecords(p,selectedProfile)?.splits.find(matches):null;
-    const rows=candidates.flatMap(a=>a.splits.filter(s=>matches(s)&&eligibleTime(s.ms)).map(s=>({...s,attemptId:a.id,at:a.updatedAt})));
-    const segments=[];
-    for(const a of candidates)for(const s of a.splits.filter(s=>matches(s)&&eligibleTime(s.ms))) {
-      const previous=a.splits.find(v=>v.index===s.index-1);
-      const expected=saved && this.savedRecords(p,selectedProfile).splits[saved.index-1]?.name;
-      if(saved && (s.index===0)!==(saved.index===0))continue;
-      if(saved && s.index>0 && previous?.name!==expected)continue;
-      if(s.index===0)segments.push(s.ms);
-      else if(previous)segments.push(s.ms-previous.ms);
+    let best=null,bestSegmentMs=null;
+    const expected=saved?this.savedRecords(p,selectedProfile)?.splits[saved.index-1]?.name:null;
+    for(const a of candidates){
+      if(!eligibleRun(a)||a.practice)continue;
+      for(const s of a.splits){
+        if(!matches(s)||!eligibleTime(s.ms))continue;
+        if(!best||s.ms<best.ms)best={...s,attemptId:a.id,at:a.updatedAt};
+        const previous=a.splits.find(v=>v.index===s.index-1);
+        if(saved&&(s.index===0)!==(saved.index===0))continue;
+        if(saved&&s.index>0&&previous?.name!==expected)continue;
+        const segment=s.index===0?s.ms:previous?s.ms-previous.ms:null;
+        if(segment!=null)bestSegmentMs=Math.min(bestSegmentMs??Infinity,segment);
+      }
     }
-    if(eligibleTime(saved?.bestSplitMs))rows.push({...saved,ms:saved.bestSplitMs});
-    if(saved?.bestSegmentMs!=null&&(eligibleTime(saved.bestSplitMs)||eligibleTime(saved.pbSplitMs)))segments.push(saved.bestSegmentMs);
-    const best=rows.sort((a,b)=>a.ms-b.ms)[0];
-    return best||saved ? {...(best??saved),ms:best?.ms??null,displayName:saved?.displayName??best?.displayName??best?.name,bestSegmentMs:segments.length?Math.min(...segments):null}:null;
+    if(eligibleTime(saved?.bestSplitMs)&&(!best||saved.bestSplitMs<best.ms))best={...saved,ms:saved.bestSplitMs};
+    if(saved?.bestSegmentMs!=null&&(eligibleTime(saved.bestSplitMs)||eligibleTime(saved.pbSplitMs)))bestSegmentMs=Math.min(bestSegmentMs??Infinity,saved.bestSegmentMs);
+    return best||saved?{...(best??saved),ms:best?.ms??null,displayName:saved?.displayName??best?.displayName??best?.name,bestSegmentMs}:null;
+  }
+
+  splitBests(p,scope,selected=p.profile) {
+    const savedRows=scope==='alltime'?this.savedRecords(p,selected)?.splits??[]:[];
+    const saved=new Map(savedRows.map(s=>[s.name,s])),results=new Map();
+    for(const a of this.attemptRows(p.id,{selected,...(scope==='alltime'?{}:{sessionId:p.sessionId})})){
+      if(!eligibleRun(a)||a.practice)continue;
+      const byIndex=new Map(a.splits.map(s=>[s.index,s]));
+      for(const s of a.splits){
+        if(!eligibleTime(s.ms))continue;
+        const r=results.get(s.name)??{best:null,segment:null},record=saved.get(s.name),previous=byIndex.get(s.index-1);
+        if(!r.best||s.ms<r.best.ms)r.best={...s,attemptId:a.id,at:a.updatedAt};
+        if(!record||((s.index===0)===(record.index===0)&&(s.index===0||previous?.name===savedRows[record.index-1]?.name))){
+          const ms=s.index===0?s.ms:previous?s.ms-previous.ms:null;
+          if(ms!=null)r.segment=Math.min(r.segment??Infinity,ms);
+        }
+        results.set(s.name,r);
+      }
+    }
+    for(const s of savedRows){
+      const r=results.get(s.name)??{best:null,segment:null};
+      if(eligibleTime(s.bestSplitMs)&&(!r.best||s.bestSplitMs<r.best.ms))r.best={...s,ms:s.bestSplitMs};
+      if(s.bestSegmentMs!=null&&(eligibleTime(s.bestSplitMs)||eligibleTime(s.pbSplitMs)))r.segment=Math.min(r.segment??Infinity,s.bestSegmentMs);
+      results.set(s.name,r);
+    }
+    return new Map([...results].map(([name,r])=>{const record=saved.get(name);return [name,{...(r.best??record),ms:r.best?.ms??null,displayName:record?.displayName??r.best?.displayName??r.best?.name,bestSegmentMs:r.segment}];}));
   }
   savedRecords(p,selected=p.profile){const records=selected?this.get('metadata',`saved-records:${p.id}:${profileKey(selected)}`):null;return records?{...records,splits:resolveRecords(selected,records.splits)}:null;}
   sessionStats(p, selected=p.profile) {
     const session=this.sessionWindow(p);
     if(!session) return null;
-    const attempts=this.attempts(p.id).filter(a=>a.sessionId===session.id && a.phase!=='NotRunning' && eligibleRun(a));
+    const attempts=this.attemptRows(p.id,{sessionId:session.id});
+    let attemptCount=0,resets=0,unconfirmedEnds=0;
     const active=p.activeAttempt&&this.get('attempts',p.activeAttempt);
     const status=this.view(p.id).status;
     const current=session.endedAt==null && active?.sessionId===session.id && eligibleRun(active) && ['Running','Paused'].includes(status)?active.profile:null;
     const groups=new Map();
     for(const a of attempts) {
+      if(a.phase==='NotRunning'||!eligibleRun(a))continue;
+      attemptCount++;if(a.resetObserved===true)resets++;if(a.phase==='Reset'&&a.resetObserved!==true)unconfirmedEnds++;
       const id=profileKey(a.profile);
       if(!groups.has(id)) groups.set(id,{profile:a.profile,label:profileLabel(a.profile),attempts:0,resets:0,finishes:0,fastestMs:null,durationMs:0,furthest:null,splits:new Map()});
       const group=groups.get(id); group.attempts++;
@@ -275,8 +321,7 @@ export class Store {
       }
     }
     return {...session,active:session.endedAt==null,durationMs:Math.max(0,(session.endedAt??this.clock())-session.startedAt),current,
-      attempts:attempts.length,resets:attempts.filter(a=>a.resetObserved===true).length,
-      unconfirmedEnds:attempts.filter(a=>a.phase==='Reset'&&a.resetObserved!==true).length,
+      attempts:attemptCount,resets,unconfirmedEnds,
       groups:[...groups.values()].map(g=>{const isCurrentProfile=selected&&profileKey(g.profile)===profileKey(selected);return {...g,isCurrentProfile,fastestMs:isCurrentProfile?g.fastestMs:null,furthest:isCurrentProfile?g.furthest:null,splits:isCurrentProfile?[...g.splits.values()].map(({totalMs,...s})=>({...s,averageMs:Math.round(totalMs/s.count)})):[]};})};
   }
   sessionAnswer(p, compact=false, selected=null) {
@@ -304,7 +349,10 @@ export class Store {
       let rows=[];
       if(q.command==='best'){const b=this.best(p,q.split,q.scope,selected);if(b)rows=[b];}
       else if(q.command==='splits'&&q.scope==='alltime')rows=this.savedRecords(p,selected)?.splits??[];
-      else if(q.command==='session'||(q.command==='splits'&&q.scopeExplicit))rows=this.attempts(p.id).filter(a=>a.sessionId===this.sessionWindow(p)?.id&&profileKey(a.profile)===profileKey(selected)).flatMap(a=>a.splits);
+      else if(q.command==='session'||(q.command==='splits'&&q.scopeExplicit)){
+        const sessionId=this.sessionWindow(p)?.id;
+        if(sessionId)for(const a of this.attemptRows(p.id,{sessionId,selected}))if(a.splits.some(r=>eligibleTime(r.ms)&&r.needsAlias))return 'Split not recognized. Set its alias in LiveSplit → Zombies Tracker → Split aliases. | '+reply;
+      }
       else if(p.status!=='offline')rows=q.command==='pace'?p.attempt?.splits.slice(-1)??[]:p.attempt?.splits??[];
       return rows.filter(r=>eligibleTime(r.ms??r.pbSplitMs??r.bestSplitMs)).some(r=>r.needsAlias)?'Split not recognized. Set its alias in LiveSplit → Zombies Tracker → Split aliases. | '+reply:reply;
     } catch {return reply;}
@@ -346,13 +394,12 @@ export class Store {
         return `${p.name} | ${selected ? replyProfile(selected) : label} | ${q.scope === 'alltime' ? 'All-time' : 'Session'} best ${b?.displayName??clean(q.split)}: ${b?.ms!=null ? time(b.ms) : 'unavailable'} (${time(b?.bestSegmentMs)} segment) ${timingLabel(selected??p.profile)}`;
       }
       if(q.command==='splits'&&q.scope==='alltime') {
-        const names=new Set([...(this.savedRecords(p,selected)?.splits.map(s=>s.name)??[]),...this.attempts(p.id).filter(a=>!a.practice&&profileKey(a.profile)===profileKey(selected)).flatMap(a=>a.splits.map(s=>s.name))]);
-        const rows=[...names].map(name=>this.best(p,name,'alltime',selected)).filter(Boolean);
+        const rows=[...this.splitBests(p,'alltime',selected).values()];
         return p.name+' | '+label+' | All-time bests (split/segment): '+(rows.map(b=>(b.displayName??b.name)+' — '+time(b.ms)+' ('+time(b.bestSegmentMs)+')').join(' · ')||'unavailable');
       }
       if(q.command==='splits'&&q.scope==='session'&&(q.scopeExplicit||q.profile)) {
-        const group=this.sessionStats(p,selected)?.groups.find(g=>g.isCurrentProfile);
-        return `${p.name} | ${label} | Session bests (split/segment): `+(group?.splits.map(s=>{const b=this.best(p,s.name,'session',selected);return `${b?.displayName??s.name} — ${time(b?.ms)} (${time(b?.bestSegmentMs)})`;}).join(' · ')||'unavailable');
+        const group=this.sessionStats(p,selected)?.groups.find(g=>g.isCurrentProfile),bests=this.splitBests(p,'session',selected);
+        return `${p.name} | ${label} | Session bests (split/segment): `+(group?.splits.map(s=>{const b=bests.get(key(splitName(selected,s.name)));return `${b?.displayName??s.name} — ${time(b?.ms)} (${time(b?.bestSegmentMs)})`;}).join(' · ')||'unavailable');
       }
       if(q.command==='splits'&&!matches)return `${p.name} | ${label} | No current run for this map and category. Use !splits ${p.id} ${selected.map} alltime for saved bests.`;
       if (q.command === 'splits') return `${p.name} | ${label} | Current run: ${a?.splits.some(s=>eligibleTime(s.ms)) ? a.splits.filter(s=>eligibleTime(s.ms)).map(s => (s.displayName??s.name) + ' — ' + runTime(s.ms,s.igtMs,a.profile,a.realTime?.splits.find(v=>v.index===s.index)?.ms)).join(' · ') : 'No splits recorded.'}${a && !a.complete ? ' Partial history.' : ''}`;
@@ -368,7 +415,7 @@ export class Store {
         const selected=q.profile?profile(q.profile):p.profile;
         if(q.profile)requireEnabledMap(selected.map);
         if(!selected)return `${p.name}: PB unavailable; no run profile selected. Use !pb @${p.id} DE.`;
-        const best = this.attempts(p.id).filter(a => eligibleRun(a) && a.phase === 'Ended' && a.complete && !a.practice && profileKey(a.profile) === profileKey(selected)).sort((a,b) => a.elapsedMs - b.elapsedMs)[0];
+        let best=null;for(const a of this.attemptRows(p.id,{selected}))if(eligibleRun(a)&&a.phase==='Ended'&&a.complete&&!a.practice&&(!best||a.elapsedMs<best.elapsedMs))best=a;
         const loaded=this.savedRecords(p,selected),imported=this.get('metadata','folder-pb:'+p.id+':'+profileKey(selected));
         const savedRecords=imported&&(!eligibleTime(loaded?.pbMs)||imported.pbMs<loaded.pbMs)?imported:loaded,saved=eligibleTime(savedRecords?.pbMs)?savedRecords.pbMs:null;
         const fromSaved=saved!=null && (!best || saved<=best.elapsedMs);

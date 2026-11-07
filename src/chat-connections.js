@@ -8,7 +8,7 @@ const digest=value=>createHash('sha256').update(value??'').digest('hex');
 export function accountSlot(value=0){check([0,1,2,'0','1','2'].includes(value),'Choose Main, Alternate 1 or Alternate 2.');return Number(value);}
 export const connectionKey=(provider,player,slot=0)=>`chat-connection:${provider}:${player}${accountSlot(slot)?':'+slot:''}`;
 const id=connectionKey;
-export const connections=store=>store.list('metadata').filter(v=>v.kind==='chat-connection');
+export const connections=store=>store.listKind('chat-connection');
 export function chatTargets(store,env,provider) {
   const managed=connections(store).filter(c=>c.provider===provider);
   const legacy=(env[provider==='twitch'?'TWITCH_CHANNEL_IDS':'YOUTUBE_LIVE_CHAT_IDS']??'').split(',').map(s=>s.trim()).filter(Boolean);

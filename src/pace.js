@@ -6,7 +6,7 @@ import {wrSplitLookup} from './wr-checkpoints.js';
 
 export function capturePacePB(store,player,snapshot,id){
  const saved=snapshot.records??store.get('metadata',`saved-records:${player.id}:${profileKey(snapshot.profile)}`);
- const best=store.attempts(player.id).filter(a=>eligibleRun(a)&&a.id!==id&&!a.practice&&a.complete&&a.phase==='Ended'&&profileKey(a.profile)===profileKey(snapshot.profile)).sort((a,b)=>a.elapsedMs-b.elapsedMs)[0];
+ let best=null;for(const a of store.attemptRows(player.id,{selected:snapshot.profile}))if(eligibleRun(a)&&a.id!==id&&!a.practice&&a.complete&&a.phase==='Ended'&&(!best||a.elapsedMs<best.elapsedMs))best=a;
  if(eligibleTime(saved?.pbMs)&&(!best||saved.pbMs<=best.elapsedMs)){
   // A tracked copy of the exact PB may supply splits missing in older addons.
   if(best?.elapsedMs===saved.pbMs&&saved.splits.every(s=>s.pbSplitMs==null))return {pbMs:best.elapsedMs,splits:best.splits.map(s=>({...s,name:s.originalName??s.name,pbSplitMs:s.ms}))};
