@@ -13,6 +13,7 @@ namespace LiveSplit.ZombiesTracker
         public string category { get; set; }
         public int players { get; set; }
         public string timing { get; set; }
+        public bool manual { get; set; }
     }
     public sealed class Checkpoint
     {
@@ -29,6 +30,7 @@ namespace LiveSplit.ZombiesTracker
         public string addonVersion { get; set; }
         public SecondaryTime realTime { get; set; }
         public string attemptId { get; set; }
+        public int segmentCount { get; set; }
         public int attemptCount { get; set; }
         public bool resetEvent { get; set; }
         public long sequence { get; set; }
@@ -71,6 +73,7 @@ namespace LiveSplit.ZombiesTracker
         }
         public static Snapshot Capture(LiveSplitState state, RunProfile profile, string id, long sequence, bool practice, bool suppress)
         {
+            Detector.CheckSegments(profile.map,state.Run.Count);
             bool idle = state.CurrentPhase == TimerPhase.NotRunning;
             var timing = profile.timing=="GameTime"?TimingMethod.GameTime:TimingMethod.RealTime;
             var elapsed = state.CurrentTime[timing];
@@ -79,9 +82,9 @@ namespace LiveSplit.ZombiesTracker
             if (state.Run.Count > 500 || index > state.Run.Count) throw new InvalidOperationException("Unsupported split count/index (maximum 500).");
             var snapshot = new Snapshot {
                 addonVersion = AddonUpdates.InstalledVersion,
-                attemptId = id, attemptCount = state.Run.AttemptCount, sequence = sequence, profile = profile, phase = state.CurrentPhase.ToString(), index = index,
+                attemptId = id, segmentCount = state.Run.Count, attemptCount = state.Run.AttemptCount, sequence = sequence, profile = profile, phase = state.CurrentPhase.ToString(), index = index,
                 elapsedMs = idle ? 0 : (long)Math.Round(elapsed.Value.TotalMilliseconds), current = null,
-                igtMs = idle || !state.IsGameTimeInitialized ? null : Milliseconds(state.CurrentTime.GameTime),
+                igtMs = idle || profile.manual || !state.IsGameTimeInitialized ? null : Milliseconds(state.CurrentTime.GameTime),
                 splits = new List<Checkpoint>(), complete = !idle, practice = practice, suppressAlerts = suppress,
                 observedAt = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds
             };
@@ -93,7 +96,7 @@ namespace LiveSplit.ZombiesTracker
                 if (i == index) snapshot.current = name;
                 if (i >= index) continue;
                 var time = state.Run[i].SplitTime[timing];
-                if (time.HasValue) snapshot.splits.Add(new Checkpoint { index = i, name = name, ms = (long)Math.Round(time.Value.TotalMilliseconds), igtMs = state.IsGameTimeInitialized ? Milliseconds(state.Run[i].SplitTime.GameTime) : null });
+                if (time.HasValue) snapshot.splits.Add(new Checkpoint { index = i, name = name, ms = (long)Math.Round(time.Value.TotalMilliseconds), igtMs = !profile.manual && state.IsGameTimeInitialized ? Milliseconds(state.Run[i].SplitTime.GameTime) : null });
                 else snapshot.complete = false;
             }
             if(timing==TimingMethod.GameTime && state.CurrentTime.RealTime.HasValue) {

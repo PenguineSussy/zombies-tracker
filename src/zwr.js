@@ -2,6 +2,7 @@ import {ENABLED_MAPS,categoriesForMap,profileKey,milliseconds} from './domain.js
 import {readFileSync} from 'node:fs';
 
 export function zwrUrl(map) {
+  if(map.startsWith('bo4-'))return `https://zwr.gg/leaderboards/bo4/ee-speedrun/${map.slice(4)}`;
   if(map==='iw-mephistopheles-super')return 'https://zwr.gg/leaderboards/iw/Super-ee-speedrun/mephistopheles/';
   if(map.startsWith('iw-'))return `https://zwr.gg/leaderboards/iw/ee-speedrun/${map.slice(3)}/`;
   if(map==='bo2-victis-super')return 'https://zwr.gg/leaderboards/bo2/Super-ee-speedrun/bo2-super-ee/';
@@ -57,7 +58,7 @@ export function parseZwr(html,map,checkedAt=Date.now()) {
 export function startZwr(store,fetcher=fetch,log=console.log) {
   // Dated public-page snapshot also supports hosts blocked by ZWR's edge protection.
   // Never advance checkedAt unless an actual source fetch succeeds.
-  const baseline=['zwr-baseline.json','iw-zwr-baseline.json','victis-zwr-baseline.json'].flatMap(file=>JSON.parse(readFileSync(new URL('./'+file,import.meta.url),'utf8')));
+  const baseline=JSON.parse(readFileSync(new URL('./zwr-baseline.json',import.meta.url),'utf8'));
   for(const record of baseline) {
     const current=store.get('metadata',record.id);
     if(!current || excludedRecord(current) || record.checkedAt>current.checkedAt)store.put('metadata',record.id,record);
@@ -69,6 +70,7 @@ export function startZwr(store,fetcher=fetch,log=console.log) {
     if(busy||stopped)return;busy=true;
     try{for(const {id:map}of ENABLED_MAPS){
       if(stopped)break;
+      if(map.startsWith('bo4-'))continue; // Verified bundled snapshot; new ZWR format requires explicit refresh.
       const cached=store.list('metadata').filter(r=>r.kind==='zwr'&&r.profile.map===map);
       if(cached.length===categoriesForMap(map).length&&cached.every(r=>store.clock()-r.checkedAt<21600000))continue;
       try{

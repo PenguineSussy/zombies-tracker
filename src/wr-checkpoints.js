@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 const VICTIS_WR_SPLITS=JSON.parse(readFileSync(new URL('./victis-wr-splits.json',import.meta.url),'utf8')).map(r=>({...r,listedMs:r.ms}));
 import {IW_WR_SPLITS} from './iw-wr-splits.js';
+import {BO4_WR_SPLITS} from './bo4-wr-splits.js';
 import {BO2_WR_SPLITS} from './bo2-wr-splits.js';
 import {milliseconds,profileKey,superStage} from './domain.js';
 import {splitName} from './split-rules.js';
@@ -137,9 +138,14 @@ export const WR_CHECKPOINTS=Object.entries(reviewed).map(([map,splits])=>{
  const record=baseline.find(r=>r.profile.map===map&&r.profile.category===category);
  return {profile:record.profile,recordId:record.recordId,holder:record.holder,listedMs:record.ms,
   splits:Object.entries(splits).map(([name,value])=>({name,ms:Math.round(milliseconds(value)/50)*50,precisionMs:value.includes('.')?50:1000}))};
-}).concat(BO2_WR_SPLITS,IW_WR_SPLITS,VICTIS_WR_SPLITS);
+}).concat(BO4_WR_SPLITS,BO2_WR_SPLITS,IW_WR_SPLITS,VICTIS_WR_SPLITS);
 export function wrCheckpoint(store,profile,name){
  return wrSplitLookup(store,profile,name).split;
+}
+export function missingWrSplit(lookup) {
+ return lookup.reason==='no reviewed WR time for this split'
+  ? "WR Split Unavaliable: Split name can't be found."
+  : 'WR Split unavailable: '+lookup.reason+'.';
 }
 export function wrSplitLookup(store,profile,name){
  const record=store.get('metadata',`zwr:${profileKey(profile)}`);

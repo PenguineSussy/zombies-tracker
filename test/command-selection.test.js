@@ -35,6 +35,6 @@ test('explicit session map stats are selected without changing the current profi
  s.ingest(p.id,{attemptId:'map-select-001',sequence:1,profile:de,phase:'Running',index:1,elapsedMs:340000,splits:[{index:0,name:'Rocket',ms:334000}],observedAt:1700000000000});
  s.ingest(p.id,{attemptId:'map-select-002',sequence:1,profile:{...de,map:'gorod-krovi'},phase:'Running',index:0,elapsedMs:1000,splits:[],observedAt:1700000000000});
  assert.match(s.answer('!splits Runner session DE'),/Der Eisendrache.*Rocket — 5:34/);
- assert.match(s.answer('!session Runner DE'),/Selected: Der Eisendrache.*Rocket: average 5:34/);
+ assert.match(s.answer('!session Runner DE'),/Selected: BO3 · Der Eisendrache.*Rocket: average 5:34/);
  assert.equal(s.get('players',p.id).profile.map,'gorod-krovi');
 });

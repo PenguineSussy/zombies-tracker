@@ -8,9 +8,52 @@ namespace LiveSplit.ZombiesTracker {
  public static class AutosplitBridge {
   static readonly Dictionary<string,string> Keys=new Dictionary<string,string> {
    {"shadows-of-evil","zm_zod"},{"der-eisendrache","zm_castle"},{"zetsubou-no-shima","zm_island"},
-   {"gorod-krovi","zm_stalingrad"},{"revelations","zm_genesis"},{"origins","zm_tomb"},{"moon","zm_moon"}
+   {"gorod-krovi","zm_stalingrad"},{"revelations","zm_genesis"},{"origins","zm_tomb"},{"moon","zm_moon"},{"the-giant","zm_factory"}
   };
   static object Property(object o,string name) { var p=o==null?null:o.GetType().GetProperty(name,BindingFlags.Public|BindingFlags.Instance);return p==null?null:p.GetValue(o,null); }
+  // Both BO4 timers expose map_name in State.Data, independently of Vars.split_names.
+  static readonly Dictionary<string,string> Bo4Maps = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
+   {"zm_towers","bo4-ix"}, {"zm_zodt8","bo4-voyage-of-despair"},
+   {"zm_escape","bo4-blood-of-the-dead"}, {"zm_office","bo4-classified"},
+   {"zm_mansion","bo4-dead-of-the-night"}, {"zm_red","bo4-ancient-evil"},
+   {"zm_white","bo4-alpha-omega"}, {"zm_orange","bo4-tag-der-toten"}
+  };
+  public static string Bo4MapFromScript(object script) {
+   var state=Property(script,"State");
+   var data=Property(state,"Data") as IDictionary<string,object>;
+   object raw;
+   if(data==null || !data.TryGetValue("map_name",out raw) || !(raw is string))return null;
+   // Match the two supplied timer layouts without relying on the ASL filename.
+   if(!data.ContainsKey("round_counter") || !data.ContainsKey("hud_loaded") || !data.ContainsKey("loaded_controller")
+     || !(data.ContainsKey("level_time") || data.ContainsKey("game_time")))return null;
+   string map;
+   return Bo4Maps.TryGetValue(((string)raw).TrimEnd((char)0).Trim(),out map)?map:null;
+  }
+  static readonly Dictionary<string,string> Bo2Maps=new Dictionary<string,string> {
+   {"zm_transit","bo2-tranzit"},{"zm_highrise","bo2-die-rise"},{"zm_buried","bo2-buried"},
+   {"zm_prison","bo2-mob-of-the-dead"},{"zm_tomb","bo2-origins"}
+  };
+  public static string MapFromScript(object script) {
+   var vars=Property(script,"Vars") as IDictionary<string,object>;
+   object raw, solo;
+   string map;
+   if(vars!=null && vars.ContainsKey("solo_map_splits") && vars.TryGetValue("mapName",out raw)
+     && raw is string && Bo2Maps.TryGetValue((string)raw,out map))
+    return vars.TryGetValue("solo",out solo) && Equals(solo,1) ? map : "bo2-coop";
+   var data=Property(Property(script,"State"),"Data") as IDictionary<string,object>;
+   if(data!=null && data.ContainsKey("split") && data.ContainsKey("level_time") && data.ContainsKey("round_counter")
+     && data.TryGetValue("map_name",out raw) && raw is string)
+    return Keys.FirstOrDefault(p=>p.Value==((string)raw).TrimEnd((char)0).Trim()).Key;
+   return Bo4MapFromScript(script);
+  }
+  public static string ReadMap(LiveSplitState state) {
+   try {
+    if(state.Layout==null)return null;
+    var maps=state.Layout.LayoutComponents.Where(c=>c.Component!=null && c.Component.GetType().FullName=="LiveSplit.UI.Components.ASLComponent")
+      .Select(c=>MapFromScript(Property(c.Component,"Script"))).Where(m=>m!=null).Distinct().ToArray();
+    return maps.Length==1?maps[0]:null;
+   } catch { return null; } // Script loading or being replaced. Use the file labels.
+  }
   // Read public ASL variables and a detached settings XML. Never run a script,
   // change checkboxes, rename segments, or touch LiveSplit comparisons.
   public static string[] Read(LiveSplitState state,string map,out string status) {

@@ -108,7 +108,9 @@ test('missing WR split times explain why without inventing a comparison',t=>{
  store.put('metadata',`zwr:${profileKey(P)}`,{recordId:r.recordId,holder:r.holder,ms:r.listedMs});
  store.subscribe({guild:'123456',channel:'234567',player:'*',profile:P,split:'Custom milestone',mode:'milestone'});
  store.ingest(player.id,event({elapsedMs:5000,splits:[{index:0,name:'Custom milestone',ms:5000}]}));
- assert.match(store.list('outbox')[0].content,/WR Split unavailable: no reviewed WR time for this split/);
+ const message="WR Split Unavaliable: Split name can't be found.";
+ assert.ok(store.list('outbox')[0].content.includes(message));
+ assert.ok(store.answer('!pace @Player1').includes(message));
 });
 test('existing Exit alert rules still match custom Revelations Beast Exit splits',t=>{
  const {store,player}=fixture(t),profile={...P,map:'revelations'};
@@ -134,7 +136,7 @@ test('/track-alert defaults to every completion and accepts an explicit map for 
   const {store}=fixture(t);
   assert.match(discordInteraction(store,command({player:'*',split:'Boss'})).data.content,/Choose a map/);
   const reply=discordInteraction(store,command({player:'*',split:'Boss',role:'345678',map:'der-eisendrache'}));
-  assert.match(reply.data.content,/any public runner \/ Boss Enter \/ Der Eisendrache.*Mega Gums.*<@&345678>/);assert.deepEqual(reply.data.allowed_mentions,{parse:[]});
+  assert.match(reply.data.content,/any public runner \/ Boss Enter \/ BO3 · Der Eisendrache.*Mega Gums.*<@&345678>/);assert.deepEqual(reply.data.allowed_mentions,{parse:[]});
   const [sub]=store.list('subscriptions');assert.deepEqual([sub.player,sub.split,sub.mode,sub.role,sub.channel],['*','boss enter','milestone','345678','234567']);assert.equal(profileKey(sub.profile),profileKey(P));
   assert.match(discordInteraction(store,command({player:'Player1',split:'Bow'})).data.content,/Choose a map/);
   assert.match(discordInteraction(store,command({player:'Player1',split:'Bow',map:'shangri-la'})).data.content,/Any%/);
@@ -146,7 +148,7 @@ test('/track-alert uses the runner\'s current profile and keeps required options
   const {store,player}=fixture(t);store.ingest(player.id,event({profile:{...P,category:'Classic Gums'}}));
   discordInteraction(store,command({player:'Player1',split:'Rocket'}));assert.equal(store.list('subscriptions')[0].profile.category,'Classic Gums');
   const options=discordCommands.find(c=>c.name==='track-alert').options;
-  assert.ok(options.every((o,i)=>o.required||options.slice(i).every(v=>!v.required)));assert.ok(options.find(o=>o.name==='map').choices.length<=25);
+  assert.ok(options.every((o,i)=>o.required||options.slice(i).every(v=>!v.required)));assert.ok(options.find(o=>o.name==='map').autocomplete===true);
 });
 test('wr alerts use reviewed WR splits when no benchmark is configured',t=>{
   const {store,player}=fixture(t);const record=WR_CHECKPOINTS.find(r=>profileKey(r.profile)===profileKey(P));

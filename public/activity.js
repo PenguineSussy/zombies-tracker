@@ -1,8 +1,8 @@
-import {filterActivity} from './activity-filters.js?v=1.0.6';
+import {filterActivity} from './activity-filters.js?v=1.1.0';
 const $=id=>document.getElementById(id), body=$('activity-body'),toggle=$('activity-toggle'),scroll=$('activity-scroll'),items=$('activity-items');
 let hidden=false,paused=false,hover=false,focused=false,busy=false,lastIds='',lastFrame=0;
 const gameFilter=$('activity-game'),typeFilter=$('activity-type');
-try{const saved=JSON.parse(localStorage.getItem('montyActivityFilters')??'{}');if(['all','bo2','bo3','iw'].includes(saved.game))gameFilter.value=saved.game;if(['all','no-resets','split','pb','finish','reset'].includes(saved.type))typeFilter.value=saved.type;}catch{}
+try{const saved=JSON.parse(localStorage.getItem('montyActivityFilters')??'{}');if(['all','bo2','bo3','bo4','iw'].includes(saved.game))gameFilter.value=saved.game;if(['all','no-resets','split','pb','finish','reset'].includes(saved.type))typeFilter.value=saved.type;}catch{}
 for(const control of [gameFilter,typeFilter])control.addEventListener('change',()=>{try{localStorage.setItem('montyActivityFilters',JSON.stringify({game:gameFilter.value,type:typeFilter.value}));}catch{}lastIds='';scroll.scrollLeft=0;void update();});
 try{hidden=localStorage.getItem('montyActivityHidden')==='true';}catch{}
 function visibility(){body.hidden=hidden;toggle.textContent=hidden?'▾':'▴';toggle.setAttribute('aria-expanded',String(!hidden));toggle.setAttribute('aria-label',hidden?'Show live activity':'Hide live activity');}
@@ -11,7 +11,7 @@ $('activity-pause').addEventListener('click',()=>{paused=!paused;$('activity-pau
 scroll.addEventListener('mouseenter',()=>hover=true);scroll.addEventListener('mouseleave',()=>hover=false);scroll.addEventListener('focusin',()=>focused=true);scroll.addEventListener('focusout',()=>focused=false);
 scroll.addEventListener('touchstart',()=>{paused=true;$('activity-pause').textContent='Resume scrolling';$('activity-pause').setAttribute('aria-pressed','true');},{passive:true});
 const time=ms=>{const sec=Math.floor(ms/1000);return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;};
-const timing=event=>event.timing==='GameTime'?`${time(event.ms)} IGT${event.realTimeMs==null?'':` (${time(event.realTimeMs)} RTA)`}`:`${time(event.ms)} RTA${event.igtMs==null?'':` (${time(event.igtMs)} IGT)`}`;
+const timing=event=>event.game==='bo4'&&event.timing==='RealTime'?time(event.ms)+' IGT':event.timing==='GameTime'?`${time(event.ms)} IGT${event.realTimeMs==null?'':` (${time(event.realTimeMs)} RTA)`}`:`${time(event.ms)} RTA${event.igtMs==null?'':` (${time(event.igtMs)} IGT)`}`;
 function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;}
 async function update(){
  if(busy||document.hidden||hidden)return;busy=true;

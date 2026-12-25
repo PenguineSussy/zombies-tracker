@@ -1,5 +1,5 @@
 import {eligibleRun,eligibleTime} from './minimum-run.js';
-import {MAPS,profileKey,time} from './domain.js';
+import {gameMapLabel,profileKey,time} from './domain.js';
 import {runTime} from './reply-format.js';
 import {splitName} from './split-rules.js';
 
@@ -11,7 +11,7 @@ const igtSegment=(a,s)=>{
   return s.igtMs==null||previous==null?null:s.igtMs-previous;
 };
 const matching=(a,b)=>a.index===b.index&&a.name===b.name&&a.ms===b.ms;
-const context=a=>`${MAPS.find(m=>m.id===a.profile.map)?.name??a.profile.map} / ${a.profile.category}`;
+const context=a=>gameMapLabel(a.profile)+' · '+a.profile.category;
 
 // Called before the new snapshot overwrites saved comparisons. Only a newly observed
 // transition can announce; connecting to an existing run never replays old results.

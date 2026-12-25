@@ -905,5 +905,293 @@
     "otherLinks": [
       "https://www.twitch.tv/videos/2892267500"
     ]
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-ix\",\"category\":\"Classics\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-ix",
+      "category": "Classics",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 1975000,
+    "holder": "NycFlocka_",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/ix",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "152399",
+    "publicationDate": "2026-09-04"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-ix\",\"category\":\"All Elixirs\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-ix",
+      "category": "All Elixirs",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 1717000,
+    "holder": "NycFlocka_",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/ix",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "145782",
+    "publicationDate": "2026-01-26"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-voyage-of-despair\",\"category\":\"Classics\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-voyage-of-despair",
+      "category": "Classics",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 2255000,
+    "holder": "ASSEM158",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/voyage-of-despair",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "118153",
+    "publicationDate": "2026-03-10"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-voyage-of-despair\",\"category\":\"All Elixirs\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-voyage-of-despair",
+      "category": "All Elixirs",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 2038000,
+    "holder": "ASSEM158",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/voyage-of-despair",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "139736",
+    "publicationDate": "2026-03-02"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-blood-of-the-dead\",\"category\":\"Classics\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-blood-of-the-dead",
+      "category": "Classics",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 2594000,
+    "holder": "Wjorge",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/blood-of-the-dead",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "112820",
+    "publicationDate": "2026-07-13"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-blood-of-the-dead\",\"category\":\"All Elixirs\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-blood-of-the-dead",
+      "category": "All Elixirs",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 2253000,
+    "holder": "Wjorge",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/blood-of-the-dead",
+    "checkedAt": 1798091625407,
+    "dateSource": "twitch-published",
+    "recordId": "110200",
+    "publicationDate": "2026-05-28"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-classified\",\"category\":\"Classics\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-classified",
+      "category": "Classics",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 436000,
+    "holder": "Flindex",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/classified",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "141907",
+    "publicationDate": "2025-10-04"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-classified\",\"category\":\"All Elixirs\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-classified",
+      "category": "All Elixirs",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 281000,
+    "holder": "Wilduh",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/classified",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "117599",
+    "publicationDate": "2024-03-25"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-dead-of-the-night\",\"category\":\"Classics\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-dead-of-the-night",
+      "category": "Classics",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 1534000,
+    "holder": "Wjorge",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/dead-of-the-night",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "141669",
+    "publicationDate": "2025-10-07"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-dead-of-the-night\",\"category\":\"All Elixirs\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-dead-of-the-night",
+      "category": "All Elixirs",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 1498000,
+    "holder": "Seybo",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/dead-of-the-night",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "121709",
+    "publicationDate": "2025-09-29"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-ancient-evil\",\"category\":\"Classics\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-ancient-evil",
+      "category": "Classics",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 1438000,
+    "holder": "ethanvibin",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/ancient-evil",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "141476",
+    "publicationDate": "2026-10-28"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-ancient-evil\",\"category\":\"All Elixirs\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-ancient-evil",
+      "category": "All Elixirs",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 1335000,
+    "holder": "Wjorge",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/ancient-evil",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "150243",
+    "publicationDate": "2026-07-18"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-alpha-omega\",\"category\":\"Classics\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-alpha-omega",
+      "category": "Classics",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 1927000,
+    "holder": "Jay481",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/alpha-omega",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "148505",
+    "publicationDate": "2026-06-13"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-alpha-omega\",\"category\":\"All Elixirs\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-alpha-omega",
+      "category": "All Elixirs",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 1598000,
+    "holder": "NycFlocka_",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/alpha-omega",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "140926",
+    "publicationDate": "2025-08-30"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-tag-der-toten\",\"category\":\"Classics\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-tag-der-toten",
+      "category": "Classics",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 2476000,
+    "holder": "NycFlocka_",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/tag-der-toten",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "152608",
+    "publicationDate": "2026-07-03"
+  },
+  {
+    "id": "zwr:{\"map\":\"bo4-tag-der-toten\",\"category\":\"All Elixirs\",\"players\":1,\"timing\":\"GameTime\",\"game\":\"bo4\"}",
+    "kind": "zwr",
+    "profile": {
+      "map": "bo4-tag-der-toten",
+      "category": "All Elixirs",
+      "players": 1,
+      "timing": "GameTime",
+      "game": "bo4"
+    },
+    "ms": 2268000,
+    "holder": "Invisible Hole",
+    "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/tag-der-toten",
+    "checkedAt": 1798091625407,
+    "dateSource": "youtube-published",
+    "recordId": "155076",
+    "publicationDate": "2026-12-09"
   }
 ]

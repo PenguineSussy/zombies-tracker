@@ -13,7 +13,7 @@ namespace LiveSplit.ZombiesTracker {
    return SplitAliases.Canonical(map).Concat(new[]{"End"}).Concat(map=="zetsubou-no-shima"?new[]{"KT4"}:new string[0]).Distinct().ToArray();
   }
   public static string[] Targets(string map,string category) {
-   return Targets(map).Where(n=>!(map=="iw-spaceland" && category!=null && category.StartsWith("DC") && n=="Round 9 End")
+   return Targets(map).Where(n=>!(map=="bo4-voyage-of-despair"&&category=="All Elixirs"&&n=="Artifact") && !(map=="bo4-blood-of-the-dead"&&category=="All Elixirs"&&n=="Book") && !(map=="bo4-dead-of-the-night"&&category=="Classics"&&n=="PAP") && !(map=="iw-spaceland" && category!=null && category.StartsWith("DC") && n=="Round 9 End")
     && !(map=="iw-attack-of-the-radioactive-thing" && (category=="Fate"||category=="FF") && n=="Death Reset")
     && !(map=="bo2-tranzit" && category!=null && category.Contains("Maxis") && (n=="Jetgun"||n=="Tower"))
     && !(map=="bo2-tranzit" && category!=null && category.Contains("Richtofen") && n=="Power off")).ToArray();
@@ -93,7 +93,7 @@ namespace LiveSplit.ZombiesTracker {
    SaveRows();loading=true;
    try {
     maps.Items.Clear();
-    foreach(var map in Detector.Maps.Where(m=>m.Enabled && (game=="bo2" || game=="bo3" || game=="iw") && Detector.GameForMap(m.Id)==game))maps.Items.Add(map);
+    foreach(var map in Detector.Maps.Where(m=>m.Enabled && (game=="bo2" || game=="bo3" || game=="iw" || game=="bo4") && Detector.GameForMap(m.Id)==game))maps.Items.Add(map);
     var current=maps.Items.Cast<MapInfo>().FirstOrDefault(m=>m.Id==selected);
     maps.SelectedItem=current;ShowMap(current==null?null:current.Id);
    } finally {loading=false;}

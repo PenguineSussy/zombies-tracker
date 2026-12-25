@@ -14,7 +14,7 @@ namespace LiveSplit.ZombiesTracker
         public string[] Aliases;
         public MapInfo(string id, string name, bool enabled, params string[] aliases)
         { Id = id; Name = name; Enabled = enabled; Aliases = aliases.Concat(new[] { name, id }).ToArray(); }
-        public override string ToString() { return Name; }
+        public override string ToString() { return Detector.GameForMap(Id)=="bo3" ? "BO3 - "+Name : Name; }
     }
     public sealed class Detection
     {
@@ -26,10 +26,29 @@ namespace LiveSplit.ZombiesTracker
     public static class Detector
     {
         public static readonly string[] Categories = { "No Gums", "Classic Gums", "Mega Gums", "Any%" };
+        public static void CheckSegments(string map,int count)
+        {
+            if(count<1 || (count==1 && map!="bo4-classified" && map!="the-giant"))
+                throw new InvalidOperationException("Add a split before the finish in Edit Splits. Only Classified and The Giant support a single timer.");
+        }
+        public static bool IsBo4Title(string game)
+        {
+            var title=Normalize(game);
+            if(title.EndsWith(" zombies")) title=title.Substring(0,title.Length-8);
+            return new[]{"bo4","boiv","boiiii","black ops 4","black ops iv","black ops iiii","call of duty black ops 4","call of duty black ops iv","call of duty black ops iiii"}.Contains(title);
+        }
+        public static bool IsBo4(string map) { return map!=null && map.StartsWith("bo4-"); }
         public static bool IsIW(string map) { return map!=null && map.StartsWith("iw-"); }
-        public static string GameForMap(string map) { return IsIW(map)?"iw":IsBo2(map)?"bo2":"bo3"; }
-        public static bool UsesIGT(string map) { return IsIW(map)||IsBo2(map); }
+        public static string GameForMap(string map) { return IsBo4(map)?"bo4":IsIW(map)?"iw":IsBo2(map)?"bo2":"bo3"; }
+        public static bool UsesIGT(string map) { return IsBo4(map)||IsIW(map)||IsBo2(map); }
         public static readonly string[] IWCategories={"Fate","FF","DC Fate","DC FF"};
+        public static string Bo4Category(IEnumerable<string> texts,string manual) {
+ if(!string.IsNullOrWhiteSpace(manual))return new[]{"Classics","All Elixirs"}.Contains(manual)?manual:null;
+ var labels=texts.Select(Normalize).ToArray();
+ bool all=labels.Any(t=>Has(t,"all elixirs"));
+ bool classic=labels.Any(t=>Has(t,"classics")||Has(t,"classic elixirs")||Has(t,"classic"));
+ return all&&classic?null:all?"All Elixirs":"Classics";
+}
         public static string IWCategory(IEnumerable<string> texts,string manual) {
             if(!string.IsNullOrWhiteSpace(manual))return IWCategories.Contains(manual)?manual:null;
             var all=Normalize(string.Join(" ",texts)).Replace("dcff","dc ff").Replace("dcfate","dc fate");
@@ -56,6 +75,7 @@ namespace LiveSplit.ZombiesTracker
         }
         public static string[] CategoriesForMap(string map)
         {
+            if(IsBo4(map))return new[]{"Classics","All Elixirs"};
             if(IsIW(map))return map=="iw-mephistopheles-super"?new[]{"DC Fate","DC FF"}:IWCategories;
             if(map=="bo2-victis-super")return new[]{"Richtofen","Maxis"};
             if(IsBo2(map)) return map=="bo2-origins"||map=="bo2-mob-of-the-dead"?new[]{"Standard"}:Bo2Categories;
@@ -102,6 +122,14 @@ namespace LiveSplit.ZombiesTracker
         }
         public static readonly MapInfo[] Maps = {
             new MapInfo("bo2-victis-super","BO2 - Victis Super",true,"Victis Super","Victis Super EE","Richtofen Super","Maxis Super"),
+            new MapInfo("bo4-ix","BO4 - IX",true,"IX"),
+            new MapInfo("bo4-voyage-of-despair","BO4 - Voyage of Despair",true,"Voyage of Despair","voyage","vod"),
+            new MapInfo("bo4-blood-of-the-dead","BO4 - Blood of the Dead",true,"Blood of the Dead","botd","blood"),
+            new MapInfo("bo4-classified","BO4 - Classified",true,"Classified"),
+            new MapInfo("bo4-dead-of-the-night","BO4 - Dead of the Night",true,"Dead of the Night","dotn"),
+            new MapInfo("bo4-ancient-evil","BO4 - Ancient Evil",true,"Ancient Evil","ae"),
+            new MapInfo("bo4-alpha-omega","BO4 - Alpha Omega",true,"Alpha Omega","ao"),
+            new MapInfo("bo4-tag-der-toten","BO4 - Tag der Toten",true,"Tag der Toten","tag","tdt"),
             new MapInfo("iw-mephistopheles-super","IW - Mephistopheles Super",true,"Mephistopheles Super","Mephistopheles","Super EE"),
             new MapInfo("iw-spaceland","IW - Zombies in Spaceland",true,"Zombies in Spaceland","Spaceland","ZIS"),
             new MapInfo("iw-rave-in-the-redwoods","IW - Rave in the Redwoods",true,"Rave in the Redwoods","Rave","RITR"),
@@ -140,7 +168,7 @@ namespace LiveSplit.ZombiesTracker
         static bool Has(string text, string phrase) { return (" " + Normalize(text) + " ").Contains(" " + Normalize(phrase) + " "); }
         static List<MapInfo> Matches(IEnumerable<string> texts, bool shortNames, bool bo2)
         {
-            return Maps.Where(m => !IsIW(m.Id) && IsBo2(m.Id)==bo2 && m.Aliases.Any(a => (shortNames || Normalize(a).Length > 3) && texts.Any(t => Has(t, a)))).ToList();
+            return Maps.Where(m => !IsBo4(m.Id) && !IsIW(m.Id) && IsBo2(m.Id)==bo2 && m.Aliases.Any(a => (shortNames || Normalize(a).Length > 3) && texts.Any(t => Has(t, a)))).ToList();
         }
         static readonly string[] CoreIds = { "shadows-of-evil", "the-giant", "der-eisendrache", "zetsubou-no-shima", "gorod-krovi", "revelations" };
         public static string Stage(string name, bool completion)
@@ -174,13 +202,28 @@ namespace LiveSplit.ZombiesTracker
         }
         static Detection Resolve(List<MapInfo> maps, string source)
         {
-            if (maps.Count > 1) return new Detection { Reason = "Conflicting maps in " + source + ": " + string.Join(", ", maps.Select(m => m.Name)) };
-            if (maps.Count == 1) return maps[0].Enabled ? new Detection { Map = maps[0].Id, Reason = maps[0].Name + " detected from " + source }
+            if (maps.Count > 1) return new Detection { Reason = "Conflicting maps in " + source + ": " + string.Join(", ", maps.Select(m => m.ToString())) };
+            if (maps.Count == 1) return maps[0].Enabled ? new Detection { Map = maps[0].Id, Reason = maps[0].ToString() + " detected from " + source }
                 : new Detection { Reason = maps[0].Name + " is disabled on this tracker." };
             return null;
         }
-        public static Detection Detect(string game, string category, string fileTitle, IDictionary<string, string> variables, IEnumerable<string> splits, string manualMap, IEnumerable<SplitLink> aliases = null, string manualGame = "")
+        public static Detection Detect(string game, string category, string fileTitle, IDictionary<string, string> variables, IEnumerable<string> splits, string manualMap, IEnumerable<SplitLink> aliases = null, string manualGame = "", string liveMap = null)
         {
+            var bo4Game=Normalize(game).Replace(" zombies","");
+            bool namedBO4=IsBo4Title(game);
+            bool bo4Title=Maps.Any(m=>IsBo4(m.Id)&&m.Aliases.Any(a=>Normalize(a)==Normalize(game)));
+            bool liveBO4=IsBo4(liveMap) && Maps.Any(m=>m.Enabled && m.Id==liveMap);
+            if(namedBO4||bo4Title||manualGame=="bo4"|| (liveBO4 && bo4Game=="")) {
+                if((!namedBO4&&!bo4Title&&!(liveBO4&&bo4Game==""))||(!string.IsNullOrEmpty(manualGame)&&manualGame!="bo4"))return new Detection {Reason=manualGame=="bo4" && bo4Game=="" ? "Waiting for a BO4 map. Start a match or enter a BO4 map in Game Name." : "Check Edit Splits > Game Name and set the tracker Game to Automatic detection."};
+                var labels=new[]{game,category,fileTitle}.Concat(variables.Where(v=>Has(v.Key,"map")).Select(v=>v.Value));
+                var detected=liveBO4 ? new Detection {Map=liveMap,Reason=Maps.First(m=>m.Id==liveMap).ToString()+" detected from BO4 autosplitter"} : Resolve(Maps.Where(m=>IsBo4(m.Id)&&m.Aliases.Any(a=>labels.Any(t=>Has(t,a)))).ToList(),"LiveSplit map labels (BO4 fallback)");
+                if(detected==null)return new Detection {Reason="Waiting for the BO4 autosplitter. You can also include the map in Run Category or the split filename."};
+                if(!string.IsNullOrEmpty(manualMap)&&manualMap!=detected.Map)return new Detection {Reason="Selected map conflicts with detected BO4 map. Use Automatic detection."};
+                var playerLabels=string.Join(" ",new[]{category,fileTitle}.Concat(variables.Where(v=>Has(v.Key,"players")).Select(v=>v.Value+" players")));
+                detected.NonSolo=Regex.IsMatch(Normalize(playerLabels),@"\b[2-4] ?(?:p|player|players)\b")||Has(playerLabels,"coop")||Has(playerLabels,"co op");
+                if(variables.Any(v=>Has(v.Key,"objective")&&!string.IsNullOrWhiteSpace(v.Value)&&!new[]{"ee","easter egg"}.Contains(Normalize(v.Value))))return new Detection {Reason="Only Solo BO4 Easter Egg runs supported"};
+                return detected;
+            }
             var iwGame=Normalize(game).Replace(" zombies","");
             bool namedIW=new[]{"iw","infinite warfare","call of duty infinite warfare"}.Contains(iwGame);
             bool iwTitle=Maps.Any(m=>IsIW(m.Id)&&m.Aliases.Any(a=>Normalize(a)==Normalize(game)));
@@ -203,8 +246,15 @@ namespace LiveSplit.ZombiesTracker
             bool namedBo2 = new[]{"bo2","boii","black ops 2","black ops ii","call of duty black ops 2","call of duty black ops ii"}.Contains(gameName);
             bool namedBo3 = supportedGames.Contains(gameName);
             bool bo2MapTitle=Maps.Any(m=>m.Enabled && IsBo2(m.Id) && m.Aliases.Any(a=>Normalize(a)==Normalize(game)));
-            bool bo3MapTitle=Maps.Any(m=>m.Enabled && !IsBo2(m.Id) && !IsIW(m.Id) && m.Aliases.Any(a=>Normalize(a)==Normalize(game)));
+            bool bo3MapTitle=Maps.Any(m=>m.Enabled && !IsBo4(m.Id) && !IsBo2(m.Id) && !IsIW(m.Id) && m.Aliases.Any(a=>Normalize(a)==Normalize(game)));
+            if(liveMap=="bo2-coop")return new Detection { NonSolo=true,Reason="T6 reports multiplayer. Only Solo runs are tracked." };
+            bool scriptMap=Maps.Any(m=>m.Enabled && m.Id==liveMap && !IsBo4(m.Id) && !IsIW(m.Id));
+            if(scriptMap && (gameName=="" || (bo2MapTitle && bo3MapTitle))) {
+                namedBo2=IsBo2(liveMap);
+                namedBo3=!namedBo2;
+            }
             bool bo2 = manualGame=="bo2" || namedBo2 || (manualGame!="bo3" && bo2MapTitle && !bo3MapTitle);
+            if(scriptMap && bo2!=IsBo2(liveMap))return new Detection {Reason="Autosplitter game differs from LiveSplit. Check the loaded script."};
             mapTitle=bo2?bo2MapTitle:bo3MapTitle;
             bool otherGame = new[]{"bo4","black ops iv","black ops 4"}.Any(g => Has(game,g)) || (manualGame=="bo3" && namedBo2) || (manualGame=="bo2" && (namedBo3 || (bo3MapTitle && !bo2MapTitle)));
             if (otherGame || (manualGame != "bo3" && manualGame != "bo2" && !namedBo2 && !namedBo3 && !mapTitle))
@@ -220,7 +270,7 @@ namespace LiveSplit.ZombiesTracker
             if (!string.IsNullOrWhiteSpace(manualMap))
             {
                 // Independently identify the split file so a saved override cannot relabel a new map.
-                result = Detect(game, category, fileTitle, variables, names, "", aliases, manualGame);
+                result = Detect(game, category, fileTitle, variables, names, "", aliases, manualGame, liveMap);
                 if (!result.Success) return result;
                 if (result.Map != manualMap)
                     return new Detection { Reason = "Unsupported game/map - tracking paused. The selected map does not match the split file. Use automatic detection or correct the map selection." };
@@ -228,7 +278,9 @@ namespace LiveSplit.ZombiesTracker
             else
             {
                 bool super = !bo2 && primary.Any(t => Has(t, "Super Easter Egg") || Has(t, "Super EE") || Has(t, "SuperEE"));
-                result = super ? new Detection { Map = "super-easter-egg", Reason = "Super Easter Egg (6 maps) detected from run labels" } : Resolve(Matches(primary, true, bo2), "game/category, map variable, or split-file name");
+                result = super ? new Detection { Map = "super-easter-egg", Reason = "BO3 - Super Easter Egg (6 maps) detected from run labels" } : Resolve(Matches(primary, true, bo2), "game/category, map variable, or split-file name");
+                if(scriptMap && !super && (result==null || result.Map!="bo2-victis-super") && !(bo2 && primary.Any(t=>Has(t,"Victis Super"))))
+                    result=new Detection {Map=liveMap,Reason=Maps.First(m=>m.Id==liveMap).ToString()+" detected from autosplitter"};
                 if (result == null) result = Resolve(Matches(names, false, bo2), "split names");
                 if (result == null && !bo2)
                 {

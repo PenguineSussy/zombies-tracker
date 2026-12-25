@@ -11,9 +11,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { categoriesForMap, check, clean, key, snapshot, profile, profileKey, profileLabel, time, parseCommand, requireEnabledMap } from './domain.js';
+import { checkSegments, categoriesForMap, check, clean, key, snapshot, profile, profileKey, profileLabel, time, parseCommand, requireEnabledMap } from './domain.js';
 import {streamLink} from './streams.js';
-import {wrSplitLookup} from './wr-checkpoints.js';
+import {wrSplitLookup,missingWrSplit} from './wr-checkpoints.js';
 import {routeSource,activeSource} from './source-routing.js';
 
 const hash = token => createHash('sha256').update(String(token)).digest('hex');
@@ -36,6 +36,7 @@ export class Store {
   }
   importPB(p,input) {
     const selected=profile(input.profile);requireEnabledMap(selected.map);
+    if(input.segmentCount!==undefined)checkSegments(selected.map,input.segmentCount);
     check(categoriesForMap(selected.map).includes(selected.category),'Unsupported map/category.');
     const valid=v=>v==null?null:(check(Number.isSafeInteger(v)&&eligibleTime(v)&&v<604800000,'Invalid PB time.'),v);
     const pbMs=valid(input.pbMs);check(pbMs!=null,'Missing PB.');
@@ -220,7 +221,7 @@ export class Store {
             if (!qualifies || a.notified.includes(dedup)) continue;
             a.notified.push(dedup);
             const jobId = `${a.id}:${dedup}`;
-            const comparison = ref == null ? `WR Split unavailable: ${wr.reason}.` : `${precision === 1000 ? '~' : ''}${time(Math.abs(ref - actual))} ${actual < ref ? 'ahead of' : actual > ref ? 'behind' : 'level with'} WR Split`;
+            const comparison = ref == null ? missingWrSplit(wr) : `${precision === 1000 ? '~' : ''}${time(Math.abs(ref - actual))} ${actual < ref ? 'ahead of' : actual > ref ? 'behind' : 'level with'} WR Split`;
             this.put('outbox', jobId, { id: jobId, attempt: id, player: p.id, subscription: sub.id,
               split, channel: sub.channel, role: sub.role, status: 'pending', tries: 0, nextTry: now, createdAt: now,
               content: `${p.name} | ${profileLabel(a.profile)}\n${label}: ${runTime(split.ms,split.igtMs,a.profile,a.realTime?.splits.find(v=>v.index===split.index)?.ms)}\n${comparison}${!confirmed && a.benchmark ? '\nBenchmark source: ' + a.benchmark.source : ''}` });
@@ -371,7 +372,7 @@ export class Store {
         const selected=profile(q.profile??owner?.profile);
         requireEnabledMap(selected.map);
         const wr=this.get('metadata',`zwr:${profileKey(selected)}`);
-        return `${replyProfile(selected)} | ${wr?.ms!=null?`SOLO WR: ${time(wr.ms)} ${timingLabel(selected)} — ${wr.holder} | Achieved: ${achievedDate(wr.achievedDate)}`:'Solo WR unavailable for this category.'}`;
+        return `${replyProfile(selected)} | ${wr?.ms!=null?`SOLO WR: ${time(wr.ms)} ${timingLabel(selected)} — ${wr.holder} | ${wr.publicationDate?'Published':wr.dateSource==='zwr-accepted'?'Accepted':'Achieved'}: ${achievedDate(wr.publicationDate??wr.achievedDate)}`:'Solo WR unavailable for this category.'}`;
       }
       const p = this.view(q.player);
       if (p.private) return `${p.name} isn't sharing tracking data.`;

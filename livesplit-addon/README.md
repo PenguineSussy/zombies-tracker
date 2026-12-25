@@ -1,6 +1,10 @@
-# Dr Monty Bot — LiveSplit addon 1.1.0
+# Dr Monty Bot — LiveSplit addon 1.2.0
 
-Tracks Solo Easter Egg runs in BO2, BO3 and Infinite Warfare. BO2 and IW use LiveSplit Game Time (IGT) as the primary timer and shows Real Time (RTA) alongside it when available. BO3 keeps RTA primary with optional IGT.
+Tracks Solo Easter Egg runs in BO2, BO3, BO4 and Infinite Warfare. BO2, BO4 and IW use LiveSplit Game Time (IGT) as the primary timer and show Real Time (RTA) alongside it when available. BO3 keeps RTA primary with optional IGT.
+
+Only The Giant and Classified allow a single timer. For other maps add a split before the finish. In the tracker settings, use Copy error to share the latest error report.
+
+For BO4 choose Classics or All Elixirs. Leave Game and Map on automatic detection. Include the map in LiveSplit when playing without an autosplitter. Without Game Time the tracker uses Real Time and shows IGT. These results stay separate from measured Game Time.
 
 ## Install or update
 

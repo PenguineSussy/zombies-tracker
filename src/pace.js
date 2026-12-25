@@ -2,7 +2,7 @@ import {eligibleRun,eligibleTime} from './minimum-run.js';
 import {replyProfile,deltaDuration} from './reply-format.js';
 import {profileKey,profileLabel,time} from './domain.js';
 import {resolveSplits} from './split-rules.js';
-import {wrSplitLookup} from './wr-checkpoints.js';
+import {wrSplitLookup,missingWrSplit} from './wr-checkpoints.js';
 
 export function capturePacePB(store,player,snapshot,id){
  const saved=snapshot.records??store.get('metadata',`saved-records:${player.id}:${profileKey(snapshot.profile)}`);
@@ -44,6 +44,6 @@ export function paceAnswer(store,p){
   const actual=(confirmed?.rounding==='floor'?Math.floor:Math.round)(last.ms/precision)*precision;
   result+=` · ${precision===1000?'Approximately ':''}${deltaText(actual,wrRef)} WR split`;
  }
- else {const wr=store.get('metadata',`zwr:${profileKey(a.profile)}`);result+=` WR Split unavailable: ${wrLookup.reason}.`;if(wr?.ms!=null)result+=` WR finish: ${time(wr.ms)}.`;}
- return `${p.name}${state} | ${result} | ${replyProfile(a.profile)}${a.profile.timing==='GameTime'?' · IGT':''}${a.practice?' · Practice':''}`;
+ else {const wr=store.get('metadata',`zwr:${profileKey(a.profile)}`);result+=" "+missingWrSplit(wrLookup);if(wrLookup.reason!=="no reviewed WR time for this split" && wr?.ms!=null)result+=` WR finish: ${time(wr.ms)}.`;}
+ return `${p.name}${state} | ${result} | ${replyProfile(a.profile)}${a.profile.manual||a.profile.timing==='GameTime'?' · IGT':''}${a.practice?' · Practice':''}`;
 }

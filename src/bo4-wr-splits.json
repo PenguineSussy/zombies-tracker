@@ -1,0 +1,642 @@
+{
+  "reviewedOn": "2026-12-23",
+  "timing": "GameTime",
+  "records": [
+    {
+      "map": "bo4-ix",
+      "category": "Classics",
+      "recordId": "152399",
+      "holder": "NycFlocka_",
+      "time": "32:55",
+      "acceptedOn": "4th September 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/ix",
+      "splits": [
+        {
+          "name": "Round 10",
+          "time": "6:14"
+        },
+        {
+          "name": "Danu",
+          "time": "13:17"
+        },
+        {
+          "name": "Ra",
+          "time": "15:38"
+        },
+        {
+          "name": "Zeus",
+          "time": "20:47"
+        },
+        {
+          "name": "Odin",
+          "time": "23:00"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "28:43"
+        },
+        {
+          "name": "End",
+          "time": "32:55"
+        }
+      ],
+      "listedMs": 1975000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-09-04",
+      "dateSource": "youtube-published",
+      "publicationDate": "2026-09-04",
+      "video": "https://youtu.be/Nhmeqz-aTBM?is=nNfNoE0Mp_6-P0dd"
+    },
+    {
+      "map": "bo4-ix",
+      "category": "All Elixirs",
+      "recordId": "145782",
+      "holder": "NycFlocka_",
+      "time": "28:37",
+      "acceptedOn": "26th January 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/ix",
+      "splits": [
+        {
+          "name": "Round 10",
+          "time": "4:12"
+        },
+        {
+          "name": "Danu",
+          "time": "9:53"
+        },
+        {
+          "name": "Ra",
+          "time": "12:11"
+        },
+        {
+          "name": "Zeus",
+          "time": "16:40"
+        },
+        {
+          "name": "Odin",
+          "time": "18:50"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "24:27"
+        },
+        {
+          "name": "End",
+          "time": "28:37"
+        }
+      ],
+      "listedMs": 1717000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-01-26",
+      "dateSource": "youtube-published",
+      "publicationDate": "2026-01-26",
+      "video": "https://youtu.be/2VsV5fiPdN8?si=SrGASP0KeyRRbivV"
+    },
+    {
+      "map": "bo4-voyage-of-despair",
+      "category": "Classics",
+      "recordId": "118153",
+      "holder": "ASSEM158",
+      "time": "37:35",
+      "acceptedOn": "11th March 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/voyage-of-despair",
+      "splits": [
+        {
+          "name": "Artifact",
+          "time": "4:07"
+        },
+        {
+          "name": "Clocks",
+          "time": "8:27"
+        },
+        {
+          "name": "Plugs",
+          "time": "17:41"
+        },
+        {
+          "name": "Planets",
+          "time": "23:36"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "25:01"
+        },
+        {
+          "name": "End",
+          "time": "37:35"
+        }
+      ],
+      "listedMs": 2255000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-03-11",
+      "dateSource": "youtube-published",
+      "publicationDate": "2026-03-10",
+      "video": "https://youtu.be/KZ36nVFCGf0"
+    },
+    {
+      "map": "bo4-voyage-of-despair",
+      "category": "All Elixirs",
+      "recordId": "139736",
+      "holder": "ASSEM158",
+      "time": "33:58",
+      "acceptedOn": "3rd March 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/voyage-of-despair",
+      "splits": [
+        {
+          "name": "Clocks",
+          "time": "6:46"
+        },
+        {
+          "name": "Plugs",
+          "time": "14:45"
+        },
+        {
+          "name": "Planets",
+          "time": "20:09"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "21:10"
+        },
+        {
+          "name": "End",
+          "time": "33:58"
+        }
+      ],
+      "listedMs": 2038000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-03-03",
+      "dateSource": "youtube-published",
+      "publicationDate": "2026-03-02",
+      "video": "https://youtu.be/FjGnXSeS6cg?si=NNYMxQRQ3CGrhKeh"
+    },
+    {
+      "map": "bo4-blood-of-the-dead",
+      "category": "Classics",
+      "recordId": "112820",
+      "holder": "Wjorge",
+      "time": "43:14",
+      "acceptedOn": "25th July 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/blood-of-the-dead",
+      "splits": [
+        {
+          "name": "Axe",
+          "time": "6:26"
+        },
+        {
+          "name": "Book",
+          "time": "10:49"
+        },
+        {
+          "name": "Challenge Start",
+          "time": "15:24"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "35:18"
+        },
+        {
+          "name": "End",
+          "time": "43:14"
+        }
+      ],
+      "listedMs": 2594000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-07-25",
+      "dateSource": "youtube-published",
+      "publicationDate": "2026-07-13",
+      "video": "https://www.youtube.com/watch?v=hk9At8yWW2U&t=2623s"
+    },
+    {
+      "map": "bo4-blood-of-the-dead",
+      "category": "All Elixirs",
+      "recordId": "110200",
+      "holder": "Wjorge",
+      "time": "37:33",
+      "acceptedOn": "28th May 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/blood-of-the-dead",
+      "splits": [
+        {
+          "name": "Axe",
+          "time": "5:46"
+        },
+        {
+          "name": "Challenge Start",
+          "time": "11:45"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "29:41"
+        },
+        {
+          "name": "End",
+          "time": "37:33"
+        }
+      ],
+      "listedMs": 2253000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-05-28",
+      "dateSource": "twitch-published",
+      "publicationDate": "2026-05-28",
+      "video": "https://www.twitch.tv/videos/2783015618"
+    },
+    {
+      "map": "bo4-classified",
+      "category": "Classics",
+      "recordId": "141907",
+      "holder": "Flindex",
+      "time": "07:16",
+      "acceptedOn": "5th October 2025",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/classified",
+      "splits": [
+        {
+          "name": "End",
+          "time": "07:16"
+        }
+      ],
+      "listedMs": 436000,
+      "timing": "GameTime",
+      "acceptedDate": "2025-10-05",
+      "dateSource": "youtube-published",
+      "publicationDate": "2025-10-04",
+      "video": "https://youtu.be/eE3DhrE12rA"
+    },
+    {
+      "map": "bo4-classified",
+      "category": "All Elixirs",
+      "recordId": "117599",
+      "holder": "Wilduh",
+      "time": "04:41",
+      "acceptedOn": "29th March 2024",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/classified",
+      "splits": [
+        {
+          "name": "End",
+          "time": "04:41"
+        }
+      ],
+      "listedMs": 281000,
+      "timing": "GameTime",
+      "acceptedDate": "2024-03-29",
+      "dateSource": "youtube-published",
+      "publicationDate": "2024-03-25",
+      "video": "https://youtu.be/irijEXCULMA?si=RN9dfPScUAYBwQdz"
+    },
+    {
+      "map": "bo4-dead-of-the-night",
+      "category": "Classics",
+      "recordId": "141669",
+      "holder": "Wjorge",
+      "time": "25:34",
+      "acceptedOn": "7th October 2025",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/dead-of-the-night",
+      "splits": [
+        {
+          "name": "Bell",
+          "time": "6:38"
+        },
+        {
+          "name": "Flash",
+          "time": "8:58"
+        },
+        {
+          "name": "Upgrade",
+          "time": "13:05"
+        },
+        {
+          "name": "Wicker",
+          "time": "14:28"
+        },
+        {
+          "name": "Lockdown 2",
+          "time": "18:22"
+        },
+        {
+          "name": "Lockdown 3",
+          "time": "20:45"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "22:41"
+        },
+        {
+          "name": "End",
+          "time": "25:34"
+        }
+      ],
+      "listedMs": 1534000,
+      "timing": "GameTime",
+      "acceptedDate": "2025-10-07",
+      "dateSource": "youtube-published",
+      "publicationDate": "2025-10-07",
+      "video": "https://youtu.be/CBZHYaqkGpA"
+    },
+    {
+      "map": "bo4-dead-of-the-night",
+      "category": "All Elixirs",
+      "recordId": "121709",
+      "holder": "Seybo",
+      "time": "24:58",
+      "acceptedOn": "3rd October 2025",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/dead-of-the-night",
+      "splits": [
+        {
+          "name": "PAP",
+          "time": "4:41"
+        },
+        {
+          "name": "Bell",
+          "time": "5:31"
+        },
+        {
+          "name": "Flash",
+          "time": "8:14"
+        },
+        {
+          "name": "Upgrade",
+          "time": "12:09"
+        },
+        {
+          "name": "Wicker",
+          "time": "13:28"
+        },
+        {
+          "name": "Lockdown 2",
+          "time": "17:42"
+        },
+        {
+          "name": "Lockdown 3",
+          "time": "20:05"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "22:00"
+        },
+        {
+          "name": "End",
+          "time": "24:58"
+        }
+      ],
+      "listedMs": 1498000,
+      "timing": "GameTime",
+      "acceptedDate": "2025-10-03",
+      "dateSource": "youtube-published",
+      "publicationDate": "2025-09-29",
+      "video": "https://youtu.be/-lW4v3L5cVU?si=nOsF_QXvRKi6U0ti&t=0"
+    },
+    {
+      "map": "bo4-ancient-evil",
+      "category": "Classics",
+      "recordId": "141476",
+      "holder": "ethanvibin",
+      "time": "23:58",
+      "acceptedOn": "29th October 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/ancient-evil",
+      "splits": [
+        {
+          "name": "Fly",
+          "time": "7:33"
+        },
+        {
+          "name": "Flame",
+          "time": "12:35"
+        },
+        {
+          "name": "Electrics",
+          "time": "17:08"
+        },
+        {
+          "name": "Hit Your Marks",
+          "time": "19:02"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "21:58"
+        },
+        {
+          "name": "End",
+          "time": "23:58"
+        }
+      ],
+      "listedMs": 1438000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-10-29",
+      "dateSource": "youtube-published",
+      "publicationDate": "2026-10-28",
+      "video": "https://www.youtube.com/watch?v=RlAMFzI7zo8"
+    },
+    {
+      "map": "bo4-ancient-evil",
+      "category": "All Elixirs",
+      "recordId": "150243",
+      "holder": "Wjorge",
+      "time": "22:15",
+      "acceptedOn": "21st July 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/ancient-evil",
+      "splits": [
+        {
+          "name": "Fly",
+          "time": "5:37"
+        },
+        {
+          "name": "Flame",
+          "time": "10:36"
+        },
+        {
+          "name": "Electrics",
+          "time": "15:13"
+        },
+        {
+          "name": "Hit Your Marks",
+          "time": "17:03"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "19:48"
+        },
+        {
+          "name": "End",
+          "time": "22:15"
+        }
+      ],
+      "listedMs": 1335000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-07-21",
+      "dateSource": "youtube-published",
+      "publicationDate": "2026-07-18",
+      "video": "https://www.youtube.com/watch?v=iDXfx7kUgJA"
+    },
+    {
+      "map": "bo4-alpha-omega",
+      "category": "Classics",
+      "recordId": "148505",
+      "holder": "Jay481",
+      "time": "32:07",
+      "acceptedOn": "14th June 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/alpha-omega",
+      "splits": [
+        {
+          "name": "Rushmore",
+          "time": "5:54"
+        },
+        {
+          "name": "Clocks",
+          "time": "9:09"
+        },
+        {
+          "name": "Crawler",
+          "time": "10:36"
+        },
+        {
+          "name": "Codes",
+          "time": "15:31"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "23:36"
+        },
+        {
+          "name": "End",
+          "time": "32:07"
+        }
+      ],
+      "listedMs": 1927000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-06-14",
+      "dateSource": "youtube-published",
+      "publicationDate": "2026-06-13",
+      "video": "https://www.youtube.com/watch?v=Kw9WFUORCtA"
+    },
+    {
+      "map": "bo4-alpha-omega",
+      "category": "All Elixirs",
+      "recordId": "140926",
+      "holder": "NycFlocka_",
+      "time": "26:38",
+      "acceptedOn": "30th August 2025",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/alpha-omega",
+      "splits": [
+        {
+          "name": "Rushmore",
+          "time": "3:28"
+        },
+        {
+          "name": "Clocks",
+          "time": "6:26"
+        },
+        {
+          "name": "Crawler",
+          "time": "7:48"
+        },
+        {
+          "name": "Codes",
+          "time": "11:49"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "20:13"
+        },
+        {
+          "name": "End",
+          "time": "26:38"
+        }
+      ],
+      "listedMs": 1598000,
+      "timing": "GameTime",
+      "acceptedDate": "2025-08-30",
+      "dateSource": "youtube-published",
+      "publicationDate": "2025-08-30",
+      "video": "https://youtu.be/CajrvG6EqWE?si=2UMMAP67hqyW2dwL"
+    },
+    {
+      "map": "bo4-tag-der-toten",
+      "category": "Classics",
+      "recordId": "152608",
+      "holder": "NycFlocka_",
+      "time": "41:16",
+      "acceptedOn": "4th September 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/tag-der-toten",
+      "splits": [
+        {
+          "name": "Zipline",
+          "time": "7:56"
+        },
+        {
+          "name": "Camp 1",
+          "time": "15:12"
+        },
+        {
+          "name": "Shard",
+          "time": "19:14"
+        },
+        {
+          "name": "Camp 2",
+          "time": "22:03"
+        },
+        {
+          "name": "Camp 3",
+          "time": "29:02"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "31:20"
+        },
+        {
+          "name": "End",
+          "time": "41:16"
+        }
+      ],
+      "listedMs": 2476000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-09-04",
+      "dateSource": "youtube-published",
+      "publicationDate": "2026-07-03",
+      "video": "https://youtu.be/XzcDynCdtmo?is=9yyMOe8CmZIRY1x2"
+    },
+    {
+      "map": "bo4-tag-der-toten",
+      "category": "All Elixirs",
+      "recordId": "155076",
+      "holder": "Invisible Hole",
+      "time": "37:48",
+      "acceptedOn": "20th December 2026",
+      "source": "https://zwr.gg/leaderboards/bo4/ee-speedrun/tag-der-toten",
+      "splits": [
+        {
+          "name": "Zipline",
+          "time": "5:53"
+        },
+        {
+          "name": "Camp 1",
+          "time": "11:48"
+        },
+        {
+          "name": "Shard",
+          "time": "16:46"
+        },
+        {
+          "name": "Camp 2",
+          "time": "18:52"
+        },
+        {
+          "name": "Camp 3",
+          "time": "25:52"
+        },
+        {
+          "name": "Boss Enter",
+          "time": "27:59"
+        },
+        {
+          "name": "End",
+          "time": "37:48"
+        }
+      ],
+      "listedMs": 2268000,
+      "timing": "GameTime",
+      "acceptedDate": "2026-12-20",
+      "dateSource": "youtube-published",
+      "publicationDate": "2026-12-09",
+      "video": "https://www.youtube.com/watch?v=mxN958KJfH0"
+    }
+  ]
+}

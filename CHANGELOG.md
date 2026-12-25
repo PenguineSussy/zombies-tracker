@@ -1,5 +1,11 @@
 # Changes
 
+## Site 1.1.0 and LiveSplit 1.2.0
+- Track solo Black Ops IV runs with automatic map detection or LiveSplit map labels.
+- Show game names consistently in alerts, replies and LiveSplit.
+- Require at least one split before the finish except on Classified and The Giant.
+- Improve settings scrolling and add a Copy error button.
+
 ## 1.0.5
 - Include IGT in the public runner timer response, alongside the existing split IGT.
 - Automatically prioritize fresh LiveSplit uploads while preserving the saved therun.gg fallback.

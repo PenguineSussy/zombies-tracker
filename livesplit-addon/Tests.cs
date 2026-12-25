@@ -37,6 +37,83 @@ class Tests
     {
         try
         {
+            var t6=new Dictionary<string,object>{{"solo_map_splits",new object()},{"mapName","zm_tomb"},{"solo",1}};
+            var bo3Data=new Dictionary<string,object>{{"map_name","zm_tomb"},{"round_counter",1},{"level_time",1},{"split",0}};
+            var t6Map=AutosplitBridge.MapFromScript(new {Vars=t6});
+            var t7Map=AutosplitBridge.MapFromScript(new {State=new {Data=bo3Data}});
+            Check(t6Map=="bo2-origins" && t7Map=="origins","Origins isolated by ASL format");
+            foreach(var live in new[]{t6Map,t7Map})
+                Check(Detector.Detect("Origins","Solo","",new Dictionary<string,string>(),new string[0],"",null,"",live).Map==live,"Origins title "+live);
+            t6["solo"]=0;
+            Check(Detector.Detect("BO2","Origins","",new Dictionary<string,string>(),new string[0],"",null,"",AutosplitBridge.MapFromScript(new {Vars=t6})).NonSolo,"T6 coop blocked");
+            Check(Detector.Detect("BO2","Victis Super Maxis","",new Dictionary<string,string>(),new[]{"Tranzit","Die Rise","Buried"},"",null,"","bo2-buried").Map=="bo2-victis-super","Victis stays Super");
+
+            Check(Detector.Detect("BO3","Mega Gums","",new Dictionary<string,string>(),new string[0],"",null,"","moon").Map=="moon","BO3 no map label");
+            const string dotnGame="Call of Duty: Black Ops IIII Zombies";
+            const string dotnCategory="Dead of the Night Classics";
+            foreach(var gameChoice in new[]{"","bo4"})
+            foreach(var aslMap in new[]{null,"bo4-dead-of-the-night","bo4-ix"}) {
+                var dotn=Detector.Detect(dotnGame,dotnCategory,"",new Dictionary<string,string>(),new[]{"Bell","LD1","Upgrade","Wicker","LD2","Boss Enter","Done"},"",null,gameChoice,aslMap);
+                Check(dotn.Map==(aslMap??"bo4-dead-of-the-night") && !dotn.NonSolo,"IIII Zombies autosplitter and category fallback");
+            }
+            Check(Detector.Bo4Category(new[]{dotnCategory},"")=="Classics","DOTN Classics recognized");
+            Check(!Detector.IsBo4Title("Call of Duty: Black Ops III Zombies"),"BO3 stays separate");
+            foreach(var entry in Detector.Maps.Where(m=>m.Enabled)) {
+                bool single=true;
+                try {Detector.CheckSegments(entry.Id,1);} catch(InvalidOperationException){single=false;}
+                Check(single==(entry.Id=="the-giant"||entry.Id=="bo4-classified"),"single timer eligibility "+entry.Id);
+                Detector.CheckSegments(entry.Id,2);
+                Check(entry.ToString().StartsWith(Detector.GameForMap(entry.Id).ToUpperInvariant()+" - "),"game label "+entry.Id);
+            }
+            using(var host=new Form {ClientSize=new System.Drawing.Size(480,370),ShowInTaskbar=false,Opacity=0})
+            using(var panel=new SettingsPanel(o=>{},()=>{})){
+                host.Controls.Add(panel);host.Show();Pump(50);
+                Field<TextBox>(panel,"token").Text="fake-private-key";
+                panel.FollowRun("der-eisendrache","bo3");
+                panel.ReportError(@"HTTP 401 fake-private-key C:\Users\Example\file.lss");
+                panel.StatusText="Connected";
+                Check(panel.ErrorReport.Contains("HTTP 401") && panel.ErrorReport.Contains("BO3 - Der Eisendrache") && !panel.ErrorReport.Contains("fake-private-key") && !panel.ErrorReport.Contains("Example"),"persistent redacted report");
+                var view=Field<Panel>(panel,"viewport");
+                var content=view.Controls[0];
+                foreach(int height in new[]{370,570,420}){
+                    host.Height=height;
+                    panel.FolderStatus=new string('x',height);
+                    Pump(50);
+                    view.AutoScrollPosition=new System.Drawing.Point(0,view.VerticalScroll.Maximum-view.VerticalScroll.LargeChange+1);
+                    Pump(50);
+                    Check(view.VerticalScroll.Visible && content.Bottom<=view.ClientSize.Height,"last control reached by scrollbar "+height);
+                }
+            }
+            var bo4Ids=new[]{"zm_towers","zm_zodt8","zm_escape","zm_office","zm_mansion","zm_red","zm_white","zm_orange"};
+            var expectedMaps=new[]{"ix","voyage-of-despair","blood-of-the-dead","classified","dead-of-the-night","ancient-evil","alpha-omega","tag-der-toten"};
+            foreach(var clock in new[]{"level_time","game_time"}) {
+                var fields=new Dictionary<string,object>{{"round_counter",1},{"loaded_controller",1},{"hud_loaded",1},{clock,5000}};
+                var script=new {State=new {Data=fields}};
+                for(int j=0;j<bo4Ids.Length;j++){
+                    fields["map_name"]=bo4Ids[j];
+                    var detectedMap=AutosplitBridge.MapFromScript(script);
+                    Check(detectedMap=="bo4-"+expectedMaps[j],"BO4 map code "+bo4Ids[j]);
+                    Check(Detector.Detect("Black Ops 4","All Elixirs","",new Dictionary<string,string>(),new string[0],"",null,"",detectedMap).Map==detectedMap,"BO4 no label needed");
+                    Check(Detector.Detect("IX","Classics","",new Dictionary<string,string>(),new string[0],"",null,"",detectedMap).Map==detectedMap,"live map first");
+                }
+                fields["map_name"]="core_frontend";
+                Check(AutosplitBridge.MapFromScript(script)==null,"menu falls back");
+                Check(Detector.Detect("IX","Classics","",new Dictionary<string,string>(),new string[0],"",null,"",AutosplitBridge.MapFromScript(script)).Map=="bo4-ix","LiveSplit fallback");
+                Check(Detector.Detect("BO4","IX 2P","",new Dictionary<string,string>(),new string[0],"",null,"","bo4-ix").NonSolo,"automatic map still solo only");
+            }
+            foreach(var bo4Map in Detector.Maps.Where(m=>Detector.IsBo4(m.Id))) {
+                Check(Detector.Detect("Call of Duty: Black Ops 4",bo4Map.Name+" Classics","",new Dictionary<string,string>(),new[]{"My split","End"},"").Map==bo4Map.Id,"BO4 labelled map "+bo4Map.Id);
+                Check(Detector.Detect(bo4Map.Aliases[0],"All Elixirs","",new Dictionary<string,string>(),new[]{"My split","End"},"").Map==bo4Map.Id,"BO4 map title "+bo4Map.Id);
+                Check(Detector.UsesIGT(bo4Map.Id),"BO4 uses IGT");
+                Check(ManualAliases.Targets(bo4Map.Id).Contains("End"),"BO4 End alias");
+            }
+            Check(Detector.Bo4Category(new[]{"Classics"},"")=="Classics","BO4 Classics");
+            Check(Detector.Bo4Category(new[]{"All Elixirs & Talismans"},"")=="All Elixirs","BO4 all elixirs");
+            Check(Detector.Bo4Category(new[]{"Classics All Elixirs"},"")==null,"BO4 conflict");
+            Check(!Detector.Detect("BO3","IX Classics","",new Dictionary<string,string>(),new string[0],"bo4-ix").Success,"BO4 cannot override BO3");
+            Check(Detector.Detect("BO4","IX 2P","",new Dictionary<string,string>(),new string[0],"").NonSolo,"BO4 coop blocked");
+            Check(ManualAliases.Targets("bo4-classified").SequenceEqual(new[]{"End"}),"Classified completion only");
+            Check(!ManualAliases.Targets("bo4-voyage-of-despair","All Elixirs").Contains("Artifact"),"No borrowed Artifact checkpoint");
             foreach(var iwMap in Detector.Maps.Where(m=>Detector.IsIW(m.Id))) {
                 Check(Detector.Detect("Call of Duty: Infinite Warfare Zombies",iwMap.Name,"",new Dictionary<string,string>(),new[]{"Custom split","End"},"").Map==iwMap.Id,"IW map "+iwMap.Id);
                 Check(Detector.Detect(iwMap.Aliases[0],"FF","",new Dictionary<string,string>(),new string[0],"").Map==iwMap.Id,"IW map title "+iwMap.Id);
@@ -47,7 +124,7 @@ class Tests
             Check(Detector.IWCategory(new[]{"Fate Cards Only","Fate & Fortune"},"")==null,"IW conflicting cards blocked");
             Check(Detector.Detect("IW","Spaceland 2P","",new Dictionary<string,string>(),new string[0],"").NonSolo,"IW coop blocked");
             Check(!Detector.Detect("BO3","Spaceland","",new Dictionary<string,string>(),new string[0],"iw-spaceland").Success,"IW cannot relabel BO3");
-            bool productionBlocked=false;try{UploadQueue.ValidateServer("https://doctormonty.beer");}catch{productionBlocked=true;}Check(!productionBlocked,"release accepts production server");
+
             foreach(var iwMap in Detector.Maps.Where(m=>Detector.IsIW(m.Id))) {
                 var targets=ManualAliases.Targets(iwMap.Id);
                 Check(targets.Length>=5 && targets.Last()==(iwMap.Id=="iw-mephistopheles-super"?"Mephistopheles":"End"),"IW alias targets "+iwMap.Id);
@@ -58,6 +135,7 @@ class Tests
             }
             Check(ManualAliases.Targets("iw-rave-in-the-redwoods").SequenceEqual(new[]{"Boat 1","Zipline","Boat 2","Boss Enter","Boss Phase 1","Boss Phase 2","End"}),"Rave exact order including Death Reset");
             using(var editor=new AliasEditor()) {
+                editor.FilterGame("bo4");editor.FollowMap("bo4-ix");Check(editor.SelectedMap=="bo4-ix" && Field<ComboBox>(editor,"maps").Items.Count==8,"BO4 editor shows eight maps");
                 editor.FilterGame("iw");editor.FollowMap("iw-spaceland");editor.SetCategory("DC FF");
                 var grid=Field<DataGridView>(editor,"grid");var options=((DataGridViewComboBoxColumn)grid.Columns[1]).Items;
                 Check(!options.Contains("Round 9 End"),"DC Spaceland hides round 9");editor.SetCategory("Fate");Check(options.Contains("Round 9 End"),"Fate Spaceland includes round 9");
@@ -108,8 +186,8 @@ class Tests
             }
             var factory = new Factory();
             Check(factory.Version == new Version(AddonUpdates.InstalledVersion), "factory and upload versions agree");
-            Check(factory.XMLURL == factory.UpdateURL + "update.LiveSplit.ZombiesTracker.xml", "production updater manifest URL");
-            Check(AddonUpdates.DownloadUrl=="https://doctormonty.beer/downloads/Zombies-Tracker-LiveSplit.zip","production addon download URL");
+            Check(factory.XMLURL == factory.UpdateURL+"update.LiveSplit.ZombiesTracker.xml" && factory.UpdateURL=="https://raw.githubusercontent.com/PenguineSussy/zombies-tracker/main/livesplit-addon/update/", "production updater manifest URL");
+            Check(AddonUpdates.DownloadUrl=="https://doctormonty.beer/downloads/Zombies-Tracker-LiveSplit.zip","production download URL");
             var manifest = new XmlDocument();
             manifest.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "release.xml"));
             var release = UpdateManager.Update.Parse(manifest.DocumentElement.FirstChild);
@@ -208,6 +286,7 @@ class Tests
             Check(!Detector.CategoriesForMap("super-easter-egg").Contains("No Gums"), "Super EE category restriction");
             Check(Detector.CategoriesForMap("ascension").SequenceEqual(new[]{"Any%"}) && Detector.CategoriesForMap("shangri-la").SequenceEqual(new[]{"Any%"}), "Any percent only maps");
             var superSplits = new[]{"SOE - Complete", "The Giant - Complete", "DE - Bow", "DE - Complete", "ZNS - Complete", "GK - Complete", "Revelations - Complete"};
+            Check(Detector.Detect("BO3","Super EE","",new Dictionary<string,string>(),superSplits,"",null,"","moon").Map=="super-easter-egg","BO3 stays Super");
             Check(Detect("Super Easter Egg - Classic Gums - Solo", superSplits).Map == "super-easter-egg", "six map detection");
             Check(!Detect("Super EE", superSplits.Where(n => !n.StartsWith("The Giant")).ToArray()).Success, "Giant required");
             Check(Detector.ValidateSuper(superSplits.Reverse().ToArray()) != null, "Revelations must end run");
@@ -261,10 +340,30 @@ class Tests
             var state = new LiveSplitState(run, null, null, null, null);
             run.AttemptCount = 34324;
             var countProbe = Protocol.Capture(state, new RunProfile { map="der-eisendrache", category="No Gums", players=1, timing="RealTime" }, "count-probe", 1, false, false);
+            Check(countProbe.segmentCount==3,"reports full segment count at idle");
             Check(countProbe.addonVersion==AddonUpdates.InstalledVersion,"snapshots report addon version");
             Check(countProbe.attemptCount == 34324 && run.AttemptCount == 34324, "saved attempt count captured without mutation");
             Check(countProbe.igtMs == null,"idle does not invent IGT");
             var model = new TimerModel { CurrentState = state };
+            foreach(var origin in new[]{"http://127.0.0.1:3105","https://doctormonty.beer"})
+            using(var switchProbe=new TrackerComponent(state)) {
+                var layout=new XmlDocument();
+                layout.LoadXml("<Settings><Enabled>True</Enabled><Server>"+origin+"</Server><Game>bo3</Game><Map>shadows-of-evil</Map><AliasEditorMap>shadows-of-evil</AliasEditorMap></Settings>");
+                switchProbe.SetSettings(layout.DocumentElement);
+                var ui=(SettingsPanel)switchProbe.GetSettingsControl(LiveSplit.UI.LayoutMode.Vertical);
+                var selectors=Field<Panel>(ui,"viewport").Controls[0].Controls.OfType<ComboBox>().ToArray();
+                Check(ui.ReadOptions().Enabled,"enabled upload survives layout load");
+                selectors[0].SelectedIndex=4;
+                Check(switchProbe.GetSettings(new XmlDocument())["Game"].InnerText=="bo4","BO4 automatic saved");
+                Check(ui.ReadOptions().Map=="","old BO3 map cleared");
+                Check(selectors[1].Items.Count==9 && selectors[1].SelectedIndex==0,"BO4 map list");
+                selectors[1].SelectedIndex=1;
+                selectors[2].SelectedIndex=1;
+                var stored=switchProbe.GetSettings(new XmlDocument());
+                Check(stored["Game"].InnerText=="bo4" && stored["Map"].InnerText=="bo4-ix","switch from Shadows to IX "+origin);
+                switchProbe.SetSettings(stored);
+                Check(ui.AliasMap=="bo4-ix" && ui.ReadOptions().Game=="bo4","BO4 reopens on IX");
+            }
             using(var settingsProbe=new TrackerComponent(state)) {
                 var settingsDoc=new XmlDocument(); settingsDoc.LoadXml("<Settings><SplitsFolder>C:\\Splits</SplitsFolder><Enabled>False</Enabled><ProtectedToken>" + Convert.ToBase64String(Protection.Protect(Encoding.UTF8.GetBytes("synthetic-test-key"))) + "</ProtectedToken></Settings>");
                 var linksNode=settingsDoc.CreateElement("SplitAliases");linksNode.InnerText=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(aliasRows);settingsDoc.DocumentElement.AppendChild(linksNode);
@@ -475,9 +574,27 @@ class Tests
                     Check(state.CurrentPhase==TimerPhase.Ended,"native BO2 run finished without tracker changing timer");
                 }
             }
+            if(args.Length==2) {
+                model.Reset(false);
+                var dotnRun=new Run(new LiveSplit.Model.Comparisons.StandardComparisonGeneratorsFactory());
+                dotnRun.GameName=dotnGame;dotnRun.CategoryName=dotnCategory;dotnRun.Add(new Segment("Bell"));dotnRun.Add(new Segment("End"));
+                state.Run=dotnRun;
+                using(var component=new TrackerComponent(state)) {
+                    var doc=new XmlDocument();doc.LoadXml("<Settings><Enabled>True</Enabled><Server>"+args[0]+"</Server><ProtectedToken>"+Convert.ToBase64String(Protection.Protect(Encoding.UTF8.GetBytes(args[1])))+"</ProtectedToken></Settings>");
+                    component.SetSettings(doc.DocumentElement);
+                    UseLayout(state,component);component.Update(null,state,0,0,LiveSplit.UI.LayoutMode.Vertical);
+                    model.Start();Pump(1700);model.Split();Pump(300);model.Split();Pump(500);
+                    model.Reset(false);Pump(300);
+                    model.Start();model.InitializeGameTime();state.IsGameTimePaused=true;state.SetGameTime(TimeSpan.FromSeconds(11));Pump(1500);model.Split();Pump(300);state.SetGameTime(TimeSpan.FromSeconds(25));model.Split();Pump(800);
+                }
+            }
             var pbFile=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString()+".lss");
             try {
-                var xml="<Run><GameName>Call of Duty: Black Ops III Zombies</GameName><CategoryName>Der Eisendrache</CategoryName><Segments><Segment><Name>End</Name><SplitTimes><SplitTime name='Personal Best'><RealTime>00:25:48.0000000</RealTime></SplitTime></SplitTimes></Segment></Segments></Run>";
+                var xml="<Run><GameName>Call of Duty: Black Ops III Zombies</GameName><CategoryName>Der Eisendrache</CategoryName><Segments><Segment><Name>First</Name></Segment><Segment><Name>End</Name><SplitTimes><SplitTime name='Personal Best'><RealTime>00:25:48.0000000</RealTime></SplitTime></SplitTimes></Segment></Segments></Run>";
+                File.WriteAllText(pbFile,xml.Replace("<Segment><Name>First</Name></Segment>",""));
+                bool singleRejected=false;
+                try{FolderPBSync.ReadPB(pbFile);}catch(InvalidOperationException){singleRejected=true;}
+                Check(singleRejected,"single segment DE PB blocked");
                 File.WriteAllText(pbFile,xml);
                 var imported=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(FolderPBSync.ReadPB(pbFile));
                 Check(imported.Contains("1548000") && imported.Contains("Mega Gums") && imported.Contains("der-eisendrache"),"folder PB reads final RTA and automatic category");

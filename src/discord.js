@@ -1,5 +1,6 @@
 import {queueMonitor,deliverMonitor} from './discord-monitor.js';
 import {eligibleTime} from './minimum-run.js';
+import {bo4Splits} from './bo4-splits.js';
 import {bo2Splits} from './bo2-splits.js';
 import {verifiedLiveStreams} from './streams.js';
 import { createPublicKey, verify, createHash } from 'node:crypto';
@@ -22,13 +23,19 @@ export const discordCommands = [
       {name:'role',description:'Role to ping',type:8,required:false},
       { ...stringOption('mode','When to notify (default: every time the split is reached)',false), choices:[{name:'Every time the split is reached',value:'milestone'},{name:'At or under a time',value:'under'},{name:'Ahead of WR split',value:'wr'}] },
       stringOption('threshold','Required for under: e.g. 7:35',false),
-      { ...stringOption('map','Map (default: the runner’s current map)',false), choices:ENABLED_MAPS.map(m=>({name:(m.game==='iw'?'IW · ':m.game==='bo2'?'BO2 · ':'')+m.name,value:m.id})) },
-      { ...stringOption('category','Category (default: the runner’s current category, or Mega Gums)',false), choices:[...CATEGORIES,...IW_CATEGORIES,...BO2_CATEGORIES,'Richtofen','Maxis','Standard'].map(c=>({name:c,value:c})) }] },
+      { ...stringOption('map','Map (default: the runner’s current map)',false), autocomplete:true },
+      { ...stringOption('category','Category (default: the runner’s current category, or Mega Gums)',false), choices:[...CATEGORIES,...IW_CATEGORIES,...BO2_CATEGORIES,'Classics','All Elixirs','Richtofen','Maxis','Standard'].map(c=>({name:c,value:c})) }] },
   { name: 'track-alerts', description: 'List this server’s alert subscription IDs', default_member_permissions: '32', dm_permission: false },
   { name: 'track-unalert', description: 'Remove an alert', default_member_permissions: '32', dm_permission: false, options:[stringOption('id','Subscription ID from /track-alerts')] }
 ];
 export function discordInteraction(store, interaction) {
   if (interaction.type === 1) return { type: 1 };
+  if(interaction.type===4){
+    const focused=(interaction.data?.options??[]).find(o=>o.focused);
+    if(interaction.data?.name!=='track-alert'||focused?.name!=='map')return {type:8,data:{choices:[]}};
+    const query=String(focused.value??'').toLowerCase();
+    return {type:8,data:{choices:ENABLED_MAPS.filter(m=>(m.id+' '+m.name).toLowerCase().includes(query)).slice(0,25).map(m=>({name:m.game.toUpperCase()+' · '+m.name,value:m.id}))}};
+  }
   if (interaction.type !== 2) return { type: 4, data: { content: 'Unsupported interaction.', flags: 64 } };
   const options = Object.fromEntries((interaction.data.options ?? []).map(o => [o.name,o.value]));
   let content;
@@ -46,7 +53,7 @@ export function discordInteraction(store, interaction) {
         const selected = profile({ map, category }), mode = options.mode ?? 'milestone';
         check(mode !== 'under' || options.threshold, 'Add a threshold for an under alert, e.g. 7:35.');
         const sub = store.subscribe({ split:options.split, role:options.role, mode, player:anyone ? '*' : player.id, guild:interaction.guild_id, channel:interaction.channel_id, profile:selected, thresholdMs: options.threshold ? milliseconds(options.threshold) : null });
-        const rules = selected.map.startsWith('bo2-')?bo2Splits(selected):SPLIT_RULES[selected.map] ?? [], label = splitName(selected, options.split);
+        const rules = selected.map.startsWith('bo4-')?bo4Splits(selected):selected.map.startsWith('bo2-')?bo2Splits(selected):SPLIT_RULES[selected.map] ?? [], label = splitName(selected, options.split);
         content = `Alert created (${sub.id}): ${anyone ? 'any public runner' : player.name} / ${label} / ${profileLabel(selected)}${sub.role ? ` / pings <@&${sub.role}>` : ''}.`
           + (rules.length && !rules.some(r => r.name === label) ? `\nNote: "${label}" is not a standard split for this map, so it only matches a LiveSplit split with exactly that name. Standard: ${rules.map(r => r.name).join(', ')}.` : '')
           + (sub.role ? '\nThe bot needs Send Messages here, and the role must be mentionable (or the bot needs Mention All Roles).' : '');

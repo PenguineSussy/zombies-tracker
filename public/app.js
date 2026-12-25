@@ -1,9 +1,13 @@
-import {setupDiscord} from './discord-panel.js?v=1.0.6-bot-only';
+import {setupDiscord} from './discord-panel.js?v=1.1.0-bot-only';
 import {streamCandidates,distinctSlots,playerUrl} from './watch.js?v=0.3.0';
 const $=id=>document.getElementById(id);
 let token='', me=null, loginExpiresAt=null, catalog, selected=new URLSearchParams(location.search).get('runner');
+const gameMap=p=>{
+ const m=(catalog.allMaps??catalog.maps).find(m=>m.id===p.map);
+ return (m?.game??p.game??'bo3').toUpperCase()+' · '+(m?.name??p.map);
+};
 const format=ms=>{const s=Math.floor(Math.abs(ms)/1000),h=Math.floor(s/3600);return `${ms<0?'-':''}${h?h+':'+String(Math.floor(s/60)%60).padStart(2,'0'):Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
-const runTime=(primary,igt,p,rta)=>p?.timing==='GameTime'?`${format(primary)} IGT${rta==null?'':` (${format(rta)} RTA)`}`:`${format(primary)} RTA${igt==null?'':` (${format(igt)} IGT)`}`;
+const runTime=(primary,igt,p,rta)=>p?.manual?format(primary)+' IGT':p?.timing==='GameTime'?`${format(primary)} IGT${rta==null?'':` (${format(rta)} RTA)`}`:`${format(primary)} RTA${igt==null?'':` (${format(igt)} IGT)`}`;
 function notice(text,error=false){$('notice').textContent=text;$('notice').classList.toggle('error',error);$('notice').hidden=false;}
 async function api(path,{method='GET',body,key=''}={}){
   const r=await fetch(path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(key?{Authorization:`Bearer ${key}`}:{})},...(body?{body:JSON.stringify(body)}:{})});
@@ -49,10 +53,10 @@ function renderSession(box,s){
   if(!s){section.append(node('p','No recorded session yet.','muted'));box.append(section);return;}
   section.append(node('p',`${format(s.durationMs)} elapsed · ${s.attempts} tracked attempts · ${s.resets} session resets`));
   if(s.reason==='inactive')section.append(node('p','Session ended after two hours without run activity. Duration stops at the last activity.','small muted'));
-  if(s.current)section.append(node('p',`Currently: ${catalog.maps.find(m=>m.id===s.current.map)?.name??s.current.map} · ${s.current.category}`,'muted'));
+  if(s.current)section.append(node('p',`Currently: ${gameMap(s.current)} · ${s.current.category}`,'muted'));
   for(const g of s.groups){
-    if(!g.isCurrentProfile){section.append(node('p',`${catalog.allMaps.find(m=>m.id===g.profile.map)?.name??g.profile.map} · ${g.profile.category??'Legacy'} — Previously played · ${g.resets} session resets · ${format(g.durationMs)} tracked time`,'muted'));continue;}
-    const group=node('details');group.append(node('summary',`${catalog.allMaps.find(m=>m.id===g.profile.map)?.name??g.profile.map} · ${g.profile.category??'Legacy'} · ${g.attempts} attempts`));
+    if(!g.isCurrentProfile){section.append(node('p',`${gameMap(g.profile)} · ${g.profile.category??'Legacy'} — Previously played · ${g.resets} session resets · ${format(g.durationMs)} tracked time`,'muted'));continue;}
+    const group=node('details');group.append(node('summary',`${gameMap(g.profile)} · ${g.profile.category??'Legacy'} · ${g.attempts} attempts`));
     group.append(node('p',`${g.finishes} complete finishes · Fastest: ${g.fastestMs==null?'not recorded':format(g.fastestMs)}`));
     const table=node('table'),head=node('tr');for(const label of ['Split','Average','Fastest','Samples'])head.append(node('th',label));table.append(head);
     for(const s of g.splits){const row=node('tr');for(const v of [s.name,format(s.averageMs),format(s.bestMs),s.count])row.append(node('td',v));table.append(row);}group.append(table);section.append(group);
@@ -61,7 +65,7 @@ function renderSession(box,s){
   if(s.unconfirmedEnds)section.append(node('p',`${s.unconfirmedEnds} attempt endings were not observed; they are not counted as confirmed resets.`,'small muted'));
   box.append(section);
 }
-function profile(){return {map:$('map').value,category:$('category').value,players:1,timing:/^(bo2|iw)-/.test($('map').value)?'GameTime':'RealTime'};}
+function profile(){return {map:$('map').value,category:$('category').value,players:1,timing:/^(bo2|bo4|iw)-/.test($('map').value)?'GameTime':'RealTime'};}
 function updateCategories(preferred=$('category').value){
   const map=$('map').value;
   const allowed=catalog.categoriesByMap?.[map]??(['ascension','shangri-la'].includes(map)?['Any%']:['zetsubou-no-shima','super-easter-egg'].includes(map)?['Classic Gums','Mega Gums','Any%']:['No Gums','Classic Gums','Mega Gums','Any%']);
@@ -153,7 +157,7 @@ function renderRunners(){
  
  function card(p){
   const b=node('button',null,'runner');const state=p.archived?'OFFLINE':p.status==='Running'?'RUNNING':p.status==='NotRunning'?'IDLE':p.status.toUpperCase();
-  b.append(node('span',state,'pill'+(p.status==='Running'?' live':'')),node('strong',p.name),node('small',p.archived?'Run history is private':(catalog.allMaps??catalog.maps).find(m=>m.id===p.profile?.map)?.name??'Waiting for first connection'),node('small',p.archived?'':p.profile?.category?(p.profile.map.startsWith('iw-')?'IW':p.profile.map.startsWith('bo2-')?'BO2':'BO3')+' · Solo'+(p.profile.category==='Standard'?'':' · '+p.profile.category)+' · '+(p.profile.timing==='GameTime'?'IGT':'RTA'):'No run recorded'));
+  b.append(node('span',state,'pill'+(p.status==='Running'?' live':'')),node('strong',p.name),node('small',p.archived?'Run history is private':(catalog.allMaps??catalog.maps).find(m=>m.id===p.profile?.map)?.name??'Waiting for first connection'),node('small',p.archived?'':p.profile?.category?(p.profile.map.startsWith('bo4-')?'BO4':p.profile.map.startsWith('iw-')?'IW':p.profile.map.startsWith('bo2-')?'BO2':'BO3')+' · Solo'+(p.profile.category==='Standard'?'':' · '+p.profile.category)+' · '+(p.profile.manual||p.profile.timing==='GameTime'?'IGT':'RTA'):'No run recorded'));
   const age=p.lastSeen==null?null:Math.max(0,Date.now()-p.lastSeen);
   const ago=age==null?'Never connected':age<60000?'just now':age<3600000?Math.floor(age/60000)+' min ago':age<86400000?Math.floor(age/3600000)+' hr ago':Math.floor(age/86400000)+' days ago';
   const seen=node('small',age==null?ago:'Last seen '+ago,'runner-last-seen');if(p.lastSeen!=null)seen.title=new Date(p.lastSeen).toLocaleString();b.append(seen);
@@ -187,7 +191,7 @@ async function details(id){
 action('refresh',refresh);
 action('query-form',async()=>{$('answer').textContent=(await api('/api/query',{method:'POST',body:{command:$('command').value}})).reply;},'submit');
 action('register-form',async()=>{const result=await api('/api/register',{method:'POST',body:{username:$('username').value},key:''});await saveKey(result.token);revealKey(result.token);await loadMe();await refresh();notice('Account created. Save your private runner key, then configure your data source.');},'submit');
-action('login-form',async()=>{const candidate=$('runner-key').value.trim();await api('/api/me',{key:candidate});await saveKey(candidate);await loadMe();if(me.profile){$('game').value=me.profile.map.startsWith('iw-')?'iw':me.profile.map.startsWith('bo2-')?'bo2':'bo3';updateMaps(me.profile.map);}if(me.profile)for(const [k,v]of Object.entries(me.profile))if($(k))$(k).value=v;updateCategories(me.profile?.category);fillStreams();notice('Signed in for 30 days on this browser. Keep your runner key for your next sign-in.');},'submit');
+action('login-form',async()=>{const candidate=$('runner-key').value.trim();await api('/api/me',{key:candidate});await saveKey(candidate);await loadMe();if(me.profile){$('game').value=me.profile.map.startsWith('bo4-')?'bo4':me.profile.map.startsWith('iw-')?'iw':me.profile.map.startsWith('bo2-')?'bo2':'bo3';updateMaps(me.profile.map);}if(me.profile)for(const [k,v]of Object.entries(me.profile))if($(k))$(k).value=v;updateCategories(me.profile?.category);fillStreams();notice('Signed in for 30 days on this browser. Keep your runner key for your next sign-in.');},'submit');
 let recoveryAccount='';
 action('recover-form',async()=>{const result=await api('/api/recovery/discord/start',{method:'POST',body:{username:$('recover-name').value.trim()}});location.assign(result.url);},'submit');
 action('recovery-reset',async()=>{const result=await api('/api/recovery/discord/reset',{method:'POST',body:{username:recoveryAccount}});$('recovery-confirm').hidden=true;rememberExpiry(result.expiresAt);revealKey(result.token);await loadMe();showTab('setup');notice('New key created. Save it and update the key in every LiveSplit layout you use.');});

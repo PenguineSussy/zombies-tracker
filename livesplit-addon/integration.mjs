@@ -9,12 +9,12 @@ import assert from 'node:assert/strict';
 const store=new Store(':memory:');
 const seen=[];const original=store.ingest.bind(store);
 store.ingest=(id,data)=>{if(data.attemptId==='offline-attempt'&&!data.suppressAlerts)throw Object.assign(new Error('Test outage'),{status:503});let result;try{result=original(id,data);}catch(e){console.error("Rejected synthetic native snapshot:",data.profile?.map,data.phase,e.message);throw e;}seen.push(data);return result;};
-const app=createApp({store});
+const app=createApp({store,env:{},connectors:false});
 const server=app.server??app;
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  const {player,token}=store.register('AddonTest');
- const {stdout}=await promisify(execFile)(readFileSync(new URL('test-bin/latest-tests-exe.txt',import.meta.url),'utf8').trim(),[`http://127.0.0.1:${server.address().port}`,token],{timeout:30000});
+ const {stdout}=await promisify(execFile)(readFileSync(new URL('test-bin/latest-tests-exe.txt',import.meta.url),'utf8').trim(),[`http://127.0.0.1:${server.address().port}`,token],{timeout:90000});
  assert.ok(seen.some(s=>s.phase==='Running'&&s.index===0),'start captured');
  assert.ok(seen.some(s=>s.phase==='Paused'),'pause captured');
  assert.ok(seen.some(s=>s.index===2&&!s.complete),'skip captured');
@@ -27,6 +27,10 @@ try{
  assert.ok(store.attempts(player.id).some(a=>a.profile.map==='der-eisendrache'&&a.attemptCount>=34324),'BO3 attempt total persisted across game switch');
  assert.ok(seen.some(s=>s.attemptId==='offline-attempt'&&s.suppressAlerts),'recovered uploads suppress alerts');
  const bo2=seen.find(s=>s.profile.map==='bo2-mob-of-the-dead'&&s.phase==='Ended');
- assert.ok(bo2,'native BO2 finish reaches HTTP');assert.equal(bo2.elapsedMs,20000);assert.equal(bo2.splits[0].ms,10000);assert.ok(bo2.realTime?.elapsedMs>0&&bo2.realTime.elapsedMs!==20000);assert.equal(store.view(player.id).profile.timing,'GameTime');assert.match(store.answer('!current AddonTest'),/0:20 IGT.*RTA/);
+ assert.ok(bo2,'native BO2 finish reaches HTTP');assert.equal(bo2.elapsedMs,20000);assert.equal(bo2.splits[0].ms,10000);assert.ok(bo2.realTime?.elapsedMs>0&&bo2.realTime.elapsedMs!==20000);assert.equal(store.view(player.id).profile.timing,'GameTime');assert.match(store.answer('!current AddonTest'),/0:25 IGT.*RTA/);
+ const dotn=seen.filter(s=>s.profile.map==='bo4-dead-of-the-night');
+ assert.ok(dotn.some(s=>s.phase==='Running'&&s.profile.manual&&s.profile.timing==='RealTime'),'BO4 manual start');
+ assert.ok(dotn.some(s=>s.phase==='Ended'&&s.profile.manual&&s.splits.length===2&&!s.igtMs),'BO4 manual finish');
+ assert.ok(dotn.some(s=>s.phase==='Ended'&&!s.profile.manual&&s.elapsedMs===25000),'BO4 measured run after reset');
  console.log(stdout.trim());console.log(`PASS native component → local HTTP → SQLite (${seen.length} events)`);
 }finally{await new Promise(r=>server.close(r));store.close();}

@@ -16,11 +16,13 @@ MAPS.forEach(m=>m.game='bo3');
 MAPS.push(...[['victis-super','Victis Super'],['tranzit','TranZit'],['die-rise','Die Rise'],['buried','Buried'],['mob-of-the-dead','Mob of the Dead'],['origins','Origins']].map(([id,name])=>({id:'bo2-'+id,name,game:'bo2',enabled:true})));
 export const IW_CATEGORIES=['Fate','FF','DC Fate','DC FF'];
 MAPS.push(...[['mephistopheles-super','Mephistopheles Super'],['spaceland','Zombies in Spaceland'],['rave-in-the-redwoods','Rave in the Redwoods'],['shaolin-shuffle','Shaolin Shuffle'],['attack-of-the-radioactive-thing','Attack of the Radioactive Thing'],['beast-from-beyond','The Beast from Beyond']].map(([id,name])=>({id:'iw-'+id,name,game:'iw',enabled:true})));
+MAPS.push(...[["ix","IX"],["voyage-of-despair","Voyage of Despair"],["blood-of-the-dead","Blood of the Dead"],["classified","Classified"],["dead-of-the-night","Dead of the Night"],["ancient-evil","Ancient Evil"],["alpha-omega","Alpha Omega"],["tag-der-toten","Tag der Toten"]].map(([id,name])=>({id:'bo4-'+id,name,game:'bo4',enabled:true})));
 export const gameForMap = map => MAPS.find(m=>m.id===map)?.game??'bo3';
-export const timingLabel = p => p?.timing==='GameTime'?'IGT':'RTA';
+export const timingLabel = p => p?.manual||p?.timing==='GameTime'?'IGT':'RTA';
 export const ENABLED_MAPS = MAPS.filter(map => map.enabled);
 export const CATEGORIES = ['No Gums', 'Classic Gums', 'Mega Gums', 'Any%'];
 export function categoriesForMap(map) {
+  if(gameForMap(map)==='bo4')return ['Classics','All Elixirs'];
   if(gameForMap(map)==='iw')return map==='iw-mephistopheles-super'?['DC Fate','DC FF']:[...IW_CATEGORIES];
   if(map==='bo2-victis-super')return ['Richtofen','Maxis'];
   if (gameForMap(map)==='bo2') return ['bo2-origins','bo2-mob-of-the-dead'].includes(map)?['Standard']:[...BO2_CATEGORIES];
@@ -59,14 +61,23 @@ export function profile(input) {
   const category = (game==='bo3'?CATEGORIES:categoriesForMap(input.map)).find(c => c.toLowerCase() === String(input.category??(categoriesForMap(input.map).length===1?'Standard':'')).trim().toLowerCase());
   check(category, game!=='bo3'?'Choose '+categoriesForMap(input.map).join(', ')+'.':'Choose No Gums, Classic Gums, Mega Gums, or Any%. Update older companion configurations in Runner setup.');
   check(categoriesForMap(input.map).includes(category), `This map allows only: ${categoriesForMap(input.map).join(', ')}.`);
-  const timing=game!=='bo3'?'GameTime':'RealTime';
-  check(input.timing === undefined || input.timing === timing, 'BO2 and IW use IGT (Game Time); BO3 uses RTA (Real Time).');
-  return { map: input.map, category, players: 1, timing, ...(game!=='bo3'?{game}: {}) };
+  const manual=input.manual===true;
+  check(!manual || (game==='bo4' && input.timing==='RealTime'),'Manual timing requires BO4 Real Time.');
+  const timing=!manual && game!=='bo3'?'GameTime':'RealTime';
+  check(input.timing === undefined || input.timing === timing, 'BO2, BO4 and IW use IGT (Game Time); BO3 uses RTA (Real Time).');
+  return { map: input.map, category, players: 1, timing, ...(manual?{manual:true}:{}), ...(game!=='bo3'?{game}: {}) };
 }
 // Retain historical categories without silently assigning old records to a gum category.
 export function profileKey(p) { return p.category ? JSON.stringify({map:p.map,category:p.category,players:p.players??1,timing:p.timing??(gameForMap(p.map)!=='bo3'?'GameTime':'RealTime'),...(gameForMap(p.map)!=='bo3'?{game:gameForMap(p.map)}:{})}) : JSON.stringify({map:p.map,objective:p.objective,players:p.players,rules:p.rules,route:p.route,timing:p.timing}); }
+export function gameMapLabel(p){
+  return gameForMap(p.map).toUpperCase()+' · '+(MAPS.find(m=>m.id===p.map)?.name??p.map);
+}
+export function checkSegments(map,count){
+  const minimum=['bo4-classified','the-giant'].includes(map)?1:2;
+  check(Number.isInteger(count)&&count>=minimum&&count<=500,'Only Classified and The Giant support a single timer. Add a split before the finish.');
+}
 export function profileLabel(p) {
-  return `${gameForMap(p.map)==='iw'?'IW · ':gameForMap(p.map)==='bo2'?'BO2 · ':''}${MAPS.find(m => m.id === p.map)?.name ?? p.map} · ${p.category ? 'Solo · Easter Egg'+(p.category==='Standard'?'':' · '+p.category) : 'Legacy · '+p.players+'P · '+p.objective+' · '+p.rules+' · '+p.route} · ${timingLabel(p)}`;
+  return `${gameMapLabel(p)} · ${p.category ? 'Solo · Easter Egg'+(p.category==='Standard'?'':' · '+p.category) : 'Legacy · '+p.players+'P · '+p.objective+' · '+p.rules+' · '+p.route} · ${timingLabel(p)}`;
 }
 export function milliseconds(value) {
   if (value == null || value === '-' || value === '') return null;
@@ -96,7 +107,7 @@ export function snapshot(input, clockLabel, archiveValidation = false) {
   const igt = value => { check(value == null || (Number.isSafeInteger(value) && value >= -3600000 && value <= 604800000), 'Invalid IGT.'); return value ?? null; };
   const igtMs = igt(input.igtMs);
   check(Array.isArray(input.splits) && input.splits.length <= 500, 'Invalid splits.');
-  // Countdown checkpoints use the same one-hour negative bound as the timer.
+  // Countdown splits use the same one-hour negative bound as the timer.
   let previous = -1, previousTime = -3600000, previousIgt = -3600000;
   const splits = input.splits.map(s => {
     check(Number.isInteger(s.index) && s.index > previous && s.index < input.index, 'Splits must be ordered, unique, and completed.');
@@ -115,6 +126,13 @@ export function snapshot(input, clockLabel, archiveValidation = false) {
     current: input.current && input.current !== '-' ? clean(input.current) : null,
     splits, practice: input.practice === true, complete: input.complete === true, suppressAlerts: input.suppressAlerts === true,
     observedAt: Number.isSafeInteger(input.observedAt) ? input.observedAt : Date.now() };
+  // Older clients omit the layout size. Never infer it from partial progress.
+  const count=input.segmentCount??(input.addonVersion ? (input.records?.splits?.length??(input.phase==='Ended'?input.index:undefined)) : undefined);
+  if(count!==undefined){
+    checkSegments(result.profile.map,count);
+    check(input.index<=count && (input.phase!=='Ended'||input.index===count),'Invalid segment count.');
+    result.segmentCount=count;
+  }
   if(input.realTime!=null){
     check(result.profile.timing==='GameTime','Secondary RTA is supported only for IGT profiles.');
     check(Array.isArray(input.realTime.splits)&&input.realTime.splits.every(s=>splits.some(p=>p.index===s.index&&p.name===key(s.name))),'Secondary RTA splits must match primary split indices and names.');
@@ -184,14 +202,14 @@ function legacyCommand(text, defaultPlayer) {
     return {command:'pb',player,...(selected.error?{error:selected.error.replace('!wr <map>','!pb [@runner] <map>').replace('!wr Der Eisendrache','!pb @Penguine Der Eisendrache')}:{profile:selected.profile})};
   }
   if (command === '!wr') {
-    const requestedGame=/^(?:bo[23]|iw)$/i.test(words[0]??'')?words.shift().toLowerCase():null;
+    const requestedGame=/^(?:bo[234]|iw)$/i.test(words[0]??'')?words.shift().toLowerCase():null;
     const text=stageWords(words.join(' '));
-    const candidates=ENABLED_MAPS.filter(m=>!requestedGame||m.game===requestedGame).flatMap(m=>[m.name,m.id,...(CORE_MAP_ALIASES[m.id]??[]),...(m.game==='iw'?[m.id.slice(3).replaceAll('-',' '),...({'iw-mephistopheles-super':['mephistopheles','mephistopheles supers','iw super'],'iw-spaceland':['zis','spaceland'],'iw-rave-in-the-redwoods':['rave','ritr'],'iw-shaolin-shuffle':['shaolin','ss'],'iw-attack-of-the-radioactive-thing':['attack','aotrt'],'iw-beast-from-beyond':['beast','bfb']}[m.id]??[])]:[]),...(m.id==='super-easter-egg'?['super easter egg','super ee']:[])].map(alias=>({map:m.id,alias:stageWords(alias)}))).sort((a,b)=>b.alias.length-a.alias.length);
+    const candidates=ENABLED_MAPS.filter(m=>!requestedGame||m.game===requestedGame).flatMap(m=>[m.name,m.id,...(CORE_MAP_ALIASES[m.id]??[]),...({"bo4-ix":["ix"],"bo4-voyage-of-despair":["voyage","vod"],"bo4-blood-of-the-dead":["botd","blood"],"bo4-classified":["classified"],"bo4-dead-of-the-night":["dotn"],"bo4-ancient-evil":["ae"],"bo4-alpha-omega":["ao"],"bo4-tag-der-toten":["tag","tdt"]}[m.id]??[]),...(m.game==='iw'?[m.id.slice(3).replaceAll('-',' '),...({'iw-mephistopheles-super':['mephistopheles','mephistopheles supers','iw super'],'iw-spaceland':['zis','spaceland'],'iw-rave-in-the-redwoods':['rave','ritr'],'iw-shaolin-shuffle':['shaolin','ss'],'iw-attack-of-the-radioactive-thing':['attack','aotrt'],'iw-beast-from-beyond':['beast','bfb']}[m.id]??[])]:[]),...(m.id==='super-easter-egg'?['super easter egg','super ee']:[])].map(alias=>({map:m.id,alias:stageWords(alias)}))).sort((a,b)=>b.alias.length-a.alias.length);
     const match=candidates.find(m=>text===m.alias||text.startsWith(m.alias+' '));
     if(!match) return {command:'wr',error:'Use !wr <map> [category], e.g. !wr Der Eisendrache Any%. Mega Gums is the default.'};
     const suffix=text.slice(match.alias.length).trim();
     const allowed=categoriesForMap(match.map);
-    const category=suffix ? allowed.find(c=>stageWords(c)===suffix || (gameForMap(match.map)==='iw'&&stageWords(c).replaceAll(' ','')===suffix.replaceAll(' ',''))) : gameForMap(match.map)==='iw'?(allowed.includes('Fate')?'Fate':'DC Fate'):gameForMap(match.map)==='bo2'?(allowed.includes('Bank Richtofen')?'Bank Richtofen':allowed[0]):'Mega Gums';
+    const category=suffix ? allowed.find(c=>stageWords(c)===suffix || (gameForMap(match.map)==='iw'&&stageWords(c).replaceAll(' ','')===suffix.replaceAll(' ',''))) : gameForMap(match.map)==='bo4'?'Classics':gameForMap(match.map)==='iw'?(allowed.includes('Fate')?'Fate':'DC Fate'):gameForMap(match.map)==='bo2'?(allowed.includes('Bank Richtofen')?'Bank Richtofen':allowed[0]):'Mega Gums';
     if(!category) return {command:'wr',error:(CATEGORIES.some(c=>stageWords(c)===suffix)?'This map allows only: ':'Choose ')+allowed.join(', ')+'.'};
     return {command:'wr',profile:{map:match.map,category}};
   }
